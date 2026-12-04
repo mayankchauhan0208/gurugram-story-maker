@@ -36,6 +36,7 @@ function size(title, big, small) {
 function base(c, font, extra) {
   return `*{margin:0;padding:0;box-sizing:border-box}
   body{width:1080px;height:1920px;overflow:hidden;font-family:${font};position:relative}
+  a{color:inherit;text-decoration:none}
   .logo{height:110px;object-fit:contain;display:block}
   .soc{width:62px;height:62px;border-radius:50%;display:grid;place-items:center}
   .soc svg{width:34px;height:34px}
@@ -523,7 +524,7 @@ function t14(d) {
       <div class="rule"><i></i><i></i><i></i></div>
       ${excerpt ? `<div class="ex">${esc(excerpt)}</div>` : ""}
       <div class="row">
-        <div class="btn">Read more <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+        <a class="btn" href="${esc(story.link || "#")}">Read more <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
         <div class="credit">News credit${d.date ? ` · ${esc(d.date)}` : ""}<b>${esc(story.source || "Original source")}</b></div>
       </div>
     </div>

@@ -56,6 +56,15 @@ export async function sendStories(stories, files, brand) {
     try {
       await call("sendDocument", form);
       sent += 1;
+      const pdf = file.replace(/\.png$/, ".pdf");
+      const hasPdf = await fs.access(pdf).then(() => true).catch(() => false);
+      if (hasPdf) {
+        const pdfForm = new FormData();
+        pdfForm.append("chat_id", chatId);
+        pdfForm.append("caption", "Clickable PDF: Read more and the social icons open their links. Share it in WhatsApp chats or groups.");
+        pdfForm.append("document", new Blob([await fs.readFile(pdf)], { type: "application/pdf" }), path.basename(pdf));
+        await call("sendDocument", pdfForm);
+      }
     } catch (error) {
       console.log(`  could not send "${story.title.slice(0, 60)}": ${error.message}`);
     }

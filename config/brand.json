@@ -32,5 +32,6 @@
   ],
   "useArticleImage": true,
   "headerStyle": 4,
-  "instagramHandle": "@propertymaster.gurugram"
+  "instagramHandle": "@propertymaster.gurugram",
+  "makePdf": true
 }

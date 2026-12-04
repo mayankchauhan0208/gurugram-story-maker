@@ -61,7 +61,7 @@ const ICONS = {
 
 function socialRow(brand) {
   const items = (brand.socials || []).filter((s) => s && s.url);
-  return items.map((s) => `<div class="soc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[s.type] || ICONS.website}</svg></div>`).join("");
+  return items.map((s) => `<a class="soc" href="${esc(s.url)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[s.type] || ICONS.website}</svg></a>`).join("");
 }
 
 function caption(story, brand) {
@@ -122,6 +122,12 @@ export async function renderStories(stories, outDir) {
         }
       }
       await page.screenshot({ path: `${base}.png`, type: "png" });
+      if (brand.makePdf !== false && templates.length === 1) {
+        // Same design as a one-page PDF: the Read more button and the social
+        // icons are real clickable links here.
+        await page.emulateMedia({ media: "screen" });
+        await page.pdf({ path: `${base}.pdf`, width: "1080px", height: "1920px", printBackground: true, pageRanges: "1", margin: { top: 0, right: 0, bottom: 0, left: 0 } });
+      }
       await fs.writeFile(`${base}.txt`, caption(story, brand));
       files.push(`${base}.png`);
     }
