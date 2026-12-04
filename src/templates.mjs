@@ -418,11 +418,11 @@ function skyline(c) {
   const bars = b.map(([x, h, w]) => {
     const y = 1000 - h;
     let win = "";
-    for (let wy = y + 30; wy < 980; wy += 46) for (let wx = x + 14; wx < x + w - 18; wx += 26) win += `<rect x="${wx}" y="${wy}" width="10" height="16" rx="2" fill="${c.primary}" opacity=".18"/>`;
+    for (let wy = y + 30; wy < 980; wy += 46) for (let wx = x + 14; wx < x + w - 18; wx += 26) win += `<rect x="${wx}" y="${wy}" width="10" height="16" rx="2" fill="${c.primary}" opacity=".12"/>`;
     return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="url(#bg)"/>${win}`;
   }).join("");
   return `<svg viewBox="0 0 1080 1000" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
-    <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.primary}" stop-opacity=".22"/><stop offset="1" stop-color="${c.primary}" stop-opacity=".04"/></linearGradient></defs>
+    <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.primary}" stop-opacity=".15"/><stop offset="1" stop-color="${c.primary}" stop-opacity=".04"/></linearGradient></defs>
     ${bars}</svg>`;
 }
 
@@ -476,14 +476,19 @@ function t14(d) {
     .h7 ~ .stage .ph:before{display:none}
     /* photo + story */
     .stage{flex:1;position:relative;display:flex;flex-direction:column;justify-content:flex-end;margin:0 -72px;padding:0 72px}
-    .ph{position:absolute;inset:0;overflow:hidden;z-index:0}
-    .ph:before{content:"";position:absolute;inset:0 0 auto 0;height:140px;background:linear-gradient(180deg,${paper},${paper}00);z-index:1}
-    .story{position:relative;z-index:1;padding-top:190px}
+    .ph{position:relative;flex:1;min-height:0;margin:0 -72px;overflow:hidden;z-index:0}
+    .ph:before{content:"";position:absolute;inset:0 0 auto 0;height:140px;background:linear-gradient(180deg,${paper},${paper}00);z-index:3}
+    /* whole photo, never cropped: a soft blurred copy fills the space behind it */
+    .ph .blur{position:absolute;inset:-60px;background-size:cover;background-position:center;filter:blur(40px) saturate(1.1);opacity:.55}
+    .ph .full{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);z-index:2}
+    .ph .full img{width:100%!important;height:auto!important;max-height:100%;object-fit:contain!important;display:block;
+      -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 12%,#000 88%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 12%,#000 88%,transparent 100%)}
+    .story{position:relative;z-index:1;padding-top:24px}
     .art{background:radial-gradient(700px 520px at 75% 30%, ${c.primary}14, transparent 70%), radial-gradient(600px 500px at 10% 80%, ${c.primary}0d, transparent 70%)}
-    .art svg{position:absolute;left:0;right:0;bottom:150px;width:100%;height:62%}
+    .art svg{position:absolute;left:0;right:0;bottom:40px;width:100%;height:58%}
     .art .word{position:absolute;left:0;right:0;top:12%;text-align:center;font-family:${serif};font-size:150px;font-weight:700;letter-spacing:6px;color:${c.primary}1a}
-    .story:before{content:"";position:absolute;left:-72px;right:-72px;top:0;bottom:0;z-index:-1;
-      background:linear-gradient(180deg,${paper}00 0px,${paper}e6 120px,${paper} 190px)}
+    .story:before{content:"";position:absolute;left:-72px;right:-72px;top:-110px;bottom:0;z-index:-1;
+      background:linear-gradient(180deg,${paper}00 0px,${paper}e6 80px,${paper} 110px)}
     .chip{display:inline-flex;align-items:center;gap:12px;color:${c.primary};font-weight:900;font-size:24px;letter-spacing:5px}
     .chip svg{width:28px;height:28px}
     h1{margin-top:16px;font-weight:850;line-height:1.1;letter-spacing:-1.2px;font-size:${fs}px}
@@ -511,7 +516,7 @@ function t14(d) {
     return `<div class="mast h1">${logoTag(d)}<div class="ed"><i></i><span><b>Gurugram Edition</b> · ${day}</span><i></i></div></div>`;
   })()}
   <div class="stage">
-    ${d.photo ? `<div class="ph">${photoTag(d)}</div>` : `<div class="ph art">${skyline(c)}<div class="word">Gurugram</div></div>`}
+    ${d.photo ? `<div class="ph"><div class="blur" style="background-image:url('${esc(d.photo)}')"></div><div class="full">${photoTag(d)}</div></div>` : `<div class="ph art">${skyline(c)}<div class="word">Gurugram</div></div>`}
     <div class="story">
       <div class="chip">${TREND}${esc(story.label)}</div>
       <h1>${esc(title)}</h1>
