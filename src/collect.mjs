@@ -81,8 +81,10 @@ export async function collectStories() {
   const minScore = Number(settings.minPositiveScore);
   const range = { from: new Date(Date.now() - lookbackDays * 864e5), to: new Date() };
   const made = await readMade();
-  const madeIds = new Set(made.ids);
-  const madeTitles = new Set(made.titles);
+  // RESEND=true (manual runs only) re-makes stories that were already sent.
+  const resend = process.env.RESEND === "true";
+  const madeIds = new Set(resend ? [] : made.ids);
+  const madeTitles = new Set(resend ? [] : made.titles);
   const sources = getSources();
 
   if (process.env.TEST_ARTICLES_FILE) {
