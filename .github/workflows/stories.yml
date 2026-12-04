@@ -54,16 +54,16 @@ jobs:
         working-directory: engine
         run: npm ci
 
-      - name: Install fonts (Inter for headlines, serif and Hindi support)
+      - name: Fonts and browser (fast, no system installs)
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq fonts-inter fonts-noto-core fonts-dejavu-core >/dev/null || sudo apt-get install -y -qq fonts-noto-core >/dev/null || true
-          fc-list | grep -ci inter || true
-
-      - name: Install story maker dependencies
-        run: |
+          mkdir -p ~/.fonts && cp assets/fonts/*.otf ~/.fonts/ && fc-cache -f >/dev/null
           npm install --no-audit --no-fund
-          npx playwright install --with-deps chromium
+          # GitHub's machines already have Google Chrome; only download one if it's missing.
+          if [ -x /usr/bin/google-chrome ]; then
+            echo "CHROME_PATH=/usr/bin/google-chrome" >> "$GITHUB_ENV"
+          else
+            npx playwright install --with-deps chromium
+          fi
 
       - name: Make stories and send them (Telegram and/or email)
         env:
@@ -101,7 +101,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add state/made-stories.json docs
+          date -u +%Y-%m-%d > state/last-run-day.txt   # one small commit a day keeps the repo "active"
+          git add state/made-stories.json state/last-run-day.txt docs
           git diff --cached --quiet || (git commit -m "Update made stories [skip ci]" && git pull --rebase origin HEAD && git push)
 
       - name: Send ready-to-paste captions with share links (after the website is live)
@@ -136,6 +137,9 @@ jobs:
             echo "A newer run is already active, so it will start the next one."
             exit 0
           fi
-          gh workflow run stories.yml -R "$REPO" --ref main
-          echo "Next run started."
+          for attempt in 1 2 3 4 5; do
+            if gh workflow run stories.yml -R "$REPO" --ref main; then echo "Next run started."; exit 0; fi
+            echo "Start failed (attempt $attempt), retrying in 60s"; sleep 60
+          done
+          exit 1
 
