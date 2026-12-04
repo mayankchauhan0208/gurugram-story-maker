@@ -412,6 +412,20 @@ function t13(d) {
   <div class="sign">${logoTag(d)}<div class="socials">${d.icons}</div></div>`;
 }
 
+// Brand skyline drawing used when a story has no usable news photo.
+function skyline(c) {
+  const b = [[0,520,90],[95,430,70],[170,600,110],[285,380,60],[350,700,95],[450,480,80],[535,820,120],[660,560,75],[740,660,100],[845,450,70],[920,580,90],[1015,400,65]];
+  const bars = b.map(([x, h, w]) => {
+    const y = 1000 - h;
+    let win = "";
+    for (let wy = y + 30; wy < 980; wy += 46) for (let wx = x + 14; wx < x + w - 18; wx += 26) win += `<rect x="${wx}" y="${wy}" width="10" height="16" rx="2" fill="${c.primary}" opacity=".18"/>`;
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="url(#bg)"/>${win}`;
+  }).join("");
+  return `<svg viewBox="0 0 1080 1000" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
+    <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.primary}" stop-opacity=".22"/><stop offset="1" stop-color="${c.primary}" stop-opacity=".04"/></linearGradient></defs>
+    ${bars}</svg>`;
+}
+
 // 14. Light Blend Edition — newspaper masthead, photo blend, full headline,
 // a few lines of the article and a Read more button (left aligned).
 // Built as one vertical flow so spacing stays even for short and long stories.
@@ -424,7 +438,11 @@ function t14(d) {
   const ex = excerpt.length > 220 ? 28 : 30;
   const paper = "#fbf6ee";
   const serif = "Georgia,'Times New Roman',serif";
-  const weekday = (() => { const t = new Date(story.date); return Number.isNaN(t.getTime()) ? "" : t.toLocaleDateString("en-IN", { weekday: "long", timeZone: "Asia/Kolkata" }); })();
+  // Edition date = the day the story is made (today, IST); the article's own
+  // publish date is shown next to the news credit.
+  const now = new Date();
+  const weekday = now.toLocaleDateString("en-IN", { weekday: "long", timeZone: "Asia/Kolkata" });
+  const today = now.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
   return `<style>${base(c, d.font, `
     body{background:${paper};color:${c.dark};display:flex;flex-direction:column;padding:0 72px 64px}
     /* masthead (headerStyle 1, 2 or 3 in brand.json) */
@@ -460,7 +478,10 @@ function t14(d) {
     .stage{flex:1;position:relative;display:flex;flex-direction:column;justify-content:flex-end;margin:0 -72px;padding:0 72px}
     .ph{position:absolute;inset:0;overflow:hidden;z-index:0}
     .ph:before{content:"";position:absolute;inset:0 0 auto 0;height:140px;background:linear-gradient(180deg,${paper},${paper}00);z-index:1}
-    .story{position:relative;z-index:1;padding-top:${d.photo ? 190 : 48}px}
+    .story{position:relative;z-index:1;padding-top:190px}
+    .art{background:radial-gradient(700px 520px at 75% 30%, ${c.primary}14, transparent 70%), radial-gradient(600px 500px at 10% 80%, ${c.primary}0d, transparent 70%)}
+    .art svg{position:absolute;left:0;right:0;bottom:150px;width:100%;height:62%}
+    .art .word{position:absolute;left:0;right:0;top:12%;text-align:center;font-family:${serif};font-size:150px;font-weight:700;letter-spacing:6px;color:${c.primary}1a}
     .story:before{content:"";position:absolute;left:-72px;right:-72px;top:0;bottom:0;z-index:-1;
       background:linear-gradient(180deg,${paper}00 0px,${paper}e6 120px,${paper} 190px)}
     .chip{display:inline-flex;align-items:center;gap:12px;color:${c.primary};font-weight:900;font-size:24px;letter-spacing:5px}
@@ -480,7 +501,7 @@ function t14(d) {
     .soc svg{width:36px;height:36px}`)}</style>
   ${(() => {
     const hs = Number(d.brand.headerStyle || 1);
-    const day = `${esc(weekday ? `${weekday}, ` : "")}${esc(d.date)}`;
+    const day = `${esc(weekday)}, ${esc(today)}`;
     if (hs === 2) return `<div class="mast h2"><div class="ed"><b>Gurugram Edition</b><span>${day}</span></div>${logoTag(d)}</div>`;
     if (hs === 4) return `<div class="mast h4">${logoTag(d)}<div class="ed"><b>Gurugram Edition</b>${day}</div></div>`;
     if (hs === 5) return `<div class="mast h5"><div class="wm">GURUGRAM</div>${logoTag(d)}<div class="ed"><b>Gurugram Edition</b> · ${day}</div></div>`;
@@ -490,7 +511,7 @@ function t14(d) {
     return `<div class="mast h1">${logoTag(d)}<div class="ed"><i></i><span><b>Gurugram Edition</b> · ${day}</span><i></i></div></div>`;
   })()}
   <div class="stage">
-    ${d.photo ? `<div class="ph">${photoTag(d)}</div>` : ""}
+    ${d.photo ? `<div class="ph">${photoTag(d)}</div>` : `<div class="ph art">${skyline(c)}<div class="word">Gurugram</div></div>`}
     <div class="story">
       <div class="chip">${TREND}${esc(story.label)}</div>
       <h1>${esc(title)}</h1>
@@ -498,7 +519,7 @@ function t14(d) {
       ${excerpt ? `<div class="ex">${esc(excerpt)}</div>` : ""}
       <div class="row">
         <div class="btn">Read more <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
-        <div class="credit">News credit<b>${esc(story.source || "Original source")}</b></div>
+        <div class="credit">News credit${d.date ? ` · ${esc(d.date)}` : ""}<b>${esc(story.source || "Original source")}</b></div>
       </div>
     </div>
   </div>

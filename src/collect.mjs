@@ -46,6 +46,9 @@ function excerptOf(article, fallback = "") {
   return out.length >= 80 ? out : fallback;
 }
 
+// Publisher stock/share banners are not real news photos.
+const GENERIC_IMAGE = /favicon|\/logo|logo\.(png|jpe?g|svg|webp)|default|placeholder|fallback|generic|no[-_]?image|og[-_]?image|share[-_]?image|social[-_]?share|banner|\/static\//i;
+
 function normTitle(title = "") {
   return title.toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 }
@@ -154,14 +157,15 @@ function filterArticles(articles, { cityCode, range, maxStories, minScore, madeI
       report.kept += 1;
       stories.push({
         ids,
-        title: payload.title,
+        // Full headline (the app payload shortens long titles).
+        title: String(cityArticle.title || payload.title).replace(/\s+/g, " ").trim(),
         description: payload.description,
         excerpt: excerptOf(cityArticle, payload.description),
         source: payload.postedBy,
         link: payload.newsLink,
         // Real article photo only (not the publisher-logo fallback the engine uses).
         image: payload.thumbnailImage && payload.thumbnailImage !== payload.postedByLogo &&
-          !/favicon|\/logo|logo\.(png|jpe?g|svg|webp)/i.test(payload.thumbnailImage) ? payload.thumbnailImage : "",
+          !GENERIC_IMAGE.test(payload.thumbnailImage) ? payload.thumbnailImage : "",
         date: payload.createdAt,
         label: positivity.label,
         score: positivity.score
@@ -169,13 +173,48 @@ function filterArticles(articles, { cityCode, range, maxStories, minScore, madeI
     }
   }
 
+  // An image URL shared by several articles, or already used in an earlier
+  // story, is the publisher's generic picture: make those stories photo-free.
+  const imageCount = new Map();
+  for (const article of articles) {
+    const url = article.thumbnailImage;
+    if (url) imageCount.set(url, (imageCount.get(url) || 0) + 1);
+  }
+  const usedImages = new Set(made.images || []);
+  for (const story of stories) {
+    if (story.image && ((imageCount.get(story.image) || 0) > 1 || usedImages.has(story.image))) story.image = "";
+  }
+
   stories.sort((a, b) => b.score - a.score || String(b.date).localeCompare(String(a.date)));
   return { stories: stories.slice(0, maxStories), report, made };
+}
+
+// Long headlines arrive shortened ("…"); read the full one from the article page.
+export async function restoreFullTitles(stories) {
+  for (const story of stories) {
+    if (!/(…|\.\.\.)$/.test(story.title) || !/^https?:/.test(story.link || "")) continue;
+    try {
+      const res = await fetch(story.link, { signal: AbortSignal.timeout(15000), headers: { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36" } });
+      const html = (await res.text()).slice(0, 400000);
+      const pick = (re) => (html.match(re) || [])[1];
+      const raw = pick(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i) ||
+        pick(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:title["']/i) ||
+        pick(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || "";
+      const full = raw.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&#x27;/g, "'")
+        .replace(/\s+[|\-–]\s+[^|\-–]{2,40}$/, "").replace(/\s+/g, " ").trim();
+      const stem = story.title.replace(/(…|\.\.\.)$/, "").trim().toLowerCase().slice(0, 40);
+      if (full.length > story.title.length - 2 && full.toLowerCase().startsWith(stem)) story.title = full;
+    } catch {
+      // keep the shortened headline
+    }
+  }
+  return stories;
 }
 
 export async function markMade(made, stories) {
   const ids = [...made.ids, ...stories.flatMap((s) => s.ids)].slice(-5000);
   const titles = [...made.titles, ...stories.map((s) => normTitle(s.title))].slice(-2000);
+  const images = [...(made.images || []), ...stories.map((s) => s.image).filter(Boolean)].slice(-2000);
   await fs.mkdir(path.dirname(madePath), { recursive: true });
-  await fs.writeFile(madePath, JSON.stringify({ updatedAt: new Date().toISOString(), ids, titles }, null, 2));
+  await fs.writeFile(madePath, JSON.stringify({ updatedAt: new Date().toISOString(), ids, titles, images }, null, 2));
 }

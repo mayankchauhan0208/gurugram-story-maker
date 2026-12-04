@@ -19,6 +19,7 @@ if (process.env.SAMPLE === "true") {
 } else {
   collector = await import("./collect.mjs");
   ({ stories, report, made } = await collector.collectStories());
+  await collector.restoreFullTitles(stories);
 }
 
 process.chdir(root);
