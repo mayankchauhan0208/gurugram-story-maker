@@ -82,6 +82,25 @@ function caption(story, brand) {
   ].filter((line, i, all) => !(line === "" && all[i - 1] === "")).join("\n").trim();
 }
 
+async function writeLinkedPdf(pngPath, pdfPath, links) {
+  const { PDFDocument, PDFName, PDFString } = await import("pdf-lib");
+  const pdf = await PDFDocument.create();
+  const png = await pdf.embedPng(await fs.readFile(pngPath));
+  const W = 1080, H = 1920;
+  const pdfPage = pdf.addPage([W, H]);
+  pdfPage.drawImage(png, { x: 0, y: 0, width: W, height: H });
+  const annots = links.map((l) => pdf.context.register(pdf.context.obj({
+    Type: "Annot",
+    Subtype: "Link",
+    Rect: [l.x - 6, H - (l.y + l.h) - 6, l.x + l.w + 6, H - l.y + 6], // PDF y-axis starts at the bottom
+    Border: [0, 0, 0],
+    A: { Type: "Action", S: "URI", URI: PDFString.of(l.url) }
+  })));
+  if (annots.length) pdfPage.node.set(PDFName.of("Annots"), pdf.context.obj(annots));
+  pdf.setTitle("Property Master story");
+  await fs.writeFile(pdfPath, await pdf.save());
+}
+
 export async function renderStories(stories, outDir) {
   const brand = JSON.parse(await fs.readFile(path.join(root, "config/brand.json"), "utf8"));
   if (process.env.HEADER_STYLE) brand.headerStyle = Number(process.env.HEADER_STYLE);
@@ -123,10 +142,13 @@ export async function renderStories(stories, outDir) {
       }
       await page.screenshot({ path: `${base}.png`, type: "png" });
       if (brand.makePdf !== false && templates.length === 1) {
-        // Same design as a one-page PDF: the Read more button and the social
-        // icons are real clickable links here.
-        await page.emulateMedia({ media: "screen" });
-        await page.pdf({ path: `${base}.pdf`, width: "1080px", height: "1920px", printBackground: true, pageRanges: "1", margin: { top: 0, right: 0, bottom: 0, left: 0 } });
+        // Pixel-exact PDF: the story image itself is the page, with invisible
+        // clickable areas placed exactly over "Read more" and the social icons.
+        const links = await page.evaluate(() => [...document.querySelectorAll("a[href]")]
+          .filter((a) => /^https?:/.test(a.href))
+          .map((a) => { const r = a.getBoundingClientRect(); return { url: a.href, x: r.left, y: r.top, w: r.width, h: r.height }; })
+          .filter((l) => l.w > 0 && l.h > 0));
+        await writeLinkedPdf(`${base}.png`, `${base}.pdf`, links);
       }
       await fs.writeFile(`${base}.txt`, caption(story, brand));
       files.push(`${base}.png`);
