@@ -14,22 +14,26 @@ on:
         description: "Maximum stories to make in this run"
         required: false
         default: "6"
+      wait_minutes:
+        description: "Minutes to wait before starting the next run (normally 105, about every 2 hours)"
+        required: false
+        default: "105"
       resend:
         description: "Send again stories that were already sent (to see a new design)"
         type: boolean
         required: false
         default: false
 
-concurrency:
-  group: gurugram-stories
-  cancel-in-progress: false
-
 permissions:
   contents: write
+  actions: write
 
 jobs:
   stories:
     runs-on: ubuntu-latest
+    concurrency:
+      group: gurugram-stories
+      cancel-in-progress: false
     timeout-minutes: 55
     steps:
       - name: Checkout
@@ -99,3 +103,33 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add state/made-stories.json docs
           git diff --cached --quiet || (git commit -m "Update made stories [skip ci]" && git pull --rebase origin HEAD && git push)
+
+  # GitHub's own schedule has been skipping this repo, so every run starts the
+  # next one itself about 2 hours later. Only the NEWEST run keeps the chain
+  # going, so a manual or scheduled run never creates a second chain.
+  next-run:
+    needs: stories
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions:
+      actions: write
+    steps:
+      - name: Wait about 2 hours, then start the next run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          WAIT_MINUTES: ${{ github.event.inputs.wait_minutes || '105' }}
+        run: |
+          sleep $(( WAIT_MINUTES * 60 ))
+          mine=$(gh run view "$RUN_ID" -R "$REPO" --json createdAt --jq .createdAt)
+          newer=$(gh run list -R "$REPO" --workflow stories.yml --limit 30 --json databaseId,status,createdAt \
+            --jq "[.[] | select(.databaseId != $RUN_ID and .status != \"completed\" and .createdAt > \"$mine\")] | length")
+          if [ "$newer" -gt 0 ]; then
+            echo "A newer run is already active, so it will start the next one."
+            exit 0
+          fi
+          gh workflow run stories.yml -R "$REPO" --ref main
+          echo "Next run started."
+
