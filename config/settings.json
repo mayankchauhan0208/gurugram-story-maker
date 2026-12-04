@@ -19,5 +19,6 @@
     "https://realty.economictimes.indiatimes.com/rss/rera",
     "https://realty.economictimes.indiatimes.com/rss/smart-city",
     "https://publish.tribuneindia.com/state/haryana/feed"
-  ]
+  ],
+  "allowStrongCivicNews": true
 }

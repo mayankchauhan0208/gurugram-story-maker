@@ -129,7 +129,15 @@ function filterArticles(articles, { cityCode, range, maxStories, minScore, madeI
       // Same filters as the live news pusher (an empty sent set, so news that
       // was already posted to the app can still become a story).
       const reasons = engine.getRejectionReasons(cityArticle, new Set());
-      if (reasons.length) {
+      // Story mode: your news app rejects some good civic/infrastructure news
+      // as "not a project event". For stories, such articles are allowed when
+      // the ONLY reasons are of that kind (never negative/crime/court/spam or
+      // missing-article reasons) AND they score strongly positive below.
+      const SOFT = /^(filter 4: not positive target|filter 9: no specific project|filter 10: civic\/planning item|filter 1: spam\/menu page)/;
+      const softOnly = settings.allowStrongCivicNews !== false && reasons.length > 0 &&
+        reasons.every((r) => SOFT.test(r)) && !reasons.some((r) => /filter 3|negative|adverse|review:/.test(r));
+      const softPositive = softOnly && isStoryWorthy(engine.toApiPayload(cityArticle), Math.max(3, minScore)).ok;
+      if (reasons.length && !softPositive) {
         report.engineRejected += 1;
         report.rejected.push({ title: cityArticle.title, reasons });
         continue;

@@ -11,7 +11,8 @@ const CATEGORIES = [
   {
     label: "INFRASTRUCTURE",
     words: ["metro", "expressway", "flyover", "underpass", "elevated road", "rapid rail", "rrts", "corridor", "connectivity",
-      "road widening", "new road", "interchange", "tunnel", "airport", "inaugurat", "foundation stone", "infrastructure"]
+      "road widening", "new road", "interchange", "tunnel", "airport", "inaugurat", "foundation stone", "infrastructure",
+      "slip road", "bypass", "ring road", "rail link", "station", "bus terminal", "smart city", "civic project", "crore project", "crore plan"]
   },
   {
     label: "SALES BOOM",
@@ -30,7 +31,12 @@ const CATEGORIES = [
   {
     label: "APPROVAL",
     words: ["approves", "approved", "approval", "clears", "cleared", "gets nod", "green signal", "sanction", "master plan",
-      "licence granted", "license granted", "occupation certificate", "possession", "handover", "hands over", "registry"]
+      "licence granted", "license granted", "occupation certificate", "possession", "handover", "hands over", "registry",
+      "notifies", "notified", "notification", "land use", "mixed land use", "zoning", "zone", "on agenda", "agenda", "proposal", "proposed", "plan for", "to develop", "development plan"]
+  },
+  {
+    label: "MEGA PROJECT",
+    words: ["global city", "township", "smart city", "hectare", "acre", "mega project", "new sector", "integrated", "commercial hub", "business district", "it park", "industrial park", "mall", "hospital", "school", "university"]
   },
   {
     label: "GROWTH",
@@ -40,7 +46,7 @@ const CATEGORIES = [
 
 const BAD_WORDS = [
   "delay", "delayed", "stalled", "stuck", "fraud", "cheat", "scam", "arrest", "fir ", "f.i.r", "booked for", "raid", "ed ",
-  "demolition", "demolish", "bulldoz", "sealed", "sealing", "illegal", "encroach", "protest", "complaint", "dispute",
+  "demolition", "demolish", "bulldoz", "sealed", "sealing", "seals", "arrears", "dues", "evict", "illegal", "encroach", "protest", "complaint", "dispute",
   "collapse", "fire", "death", "dead", "killed", "injured", "accident", "penalty", "fined", "fine of", "cancel", "cancelled",
   "insolvency", "nclt", "bankrupt", "default", "waterlog", "flood", "crack", "pollution", "garbage", "sewage", "decline",
   "declines", "fall", "falls", "slump", "slowdown", "drop", "drops", "dip", "unsold", "refund", "harass", "suicide",
