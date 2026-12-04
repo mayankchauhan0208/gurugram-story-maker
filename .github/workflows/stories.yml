@@ -104,6 +104,12 @@ jobs:
           git add state/made-stories.json docs
           git diff --cached --quiet || (git commit -m "Update made stories [skip ci]" && git pull --rebase origin HEAD && git push)
 
+      - name: Send ready-to-paste captions with share links (after the website is live)
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: node src/send-captions.mjs
+
   # GitHub's own schedule has been skipping this repo, so every run starts the
   # next one itself about 2 hours later. Only the NEWEST run keeps the chain
   # going, so a manual or scheduled run never creates a second chain.

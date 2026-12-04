@@ -74,3 +74,38 @@ export async function sendStories(stories, files, brand) {
   console.log(`Sent ${sent}/${stories.length} stories to Telegram.`);
   return sent;
 }
+
+// Ready-to-paste caption with the share link. Sent after the website is live,
+// so Telegram (and later WhatsApp/Instagram) can show the rich preview card.
+export function captionText(story, brand) {
+  return [
+    story.title,
+    "",
+    story.excerpt && story.excerpt !== story.title ? story.excerpt.slice(0, 220) : "",
+    "",
+    `Read the full news 👉 ${story.shareUrl}`,
+    "",
+    `News credit: ${story.source || "original source"}`,
+    `${brand.brandName} | Gurugram Real Estate`
+  ].filter((line, k, all) => !(line === "" && all[k - 1] === "")).join("\n").trim();
+}
+
+export async function sendCaptions(items) {
+  if (!telegramEnabled()) return 0;
+  let sent = 0;
+  for (const item of items) {
+    const msg = new FormData();
+    msg.append("chat_id", chatId);
+    msg.append("text", item.text);
+    msg.append("link_preview_options", JSON.stringify({ url: item.shareUrl, prefer_large_media: true }));
+    try {
+      await call("sendMessage", msg);
+      sent += 1;
+    } catch (error) {
+      console.log(`  caption message failed: ${error.message}`);
+    }
+    await new Promise((r) => setTimeout(r, 1200));
+  }
+  console.log(`Sent ${sent}/${items.length} ready-to-paste captions.`);
+  return sent;
+}

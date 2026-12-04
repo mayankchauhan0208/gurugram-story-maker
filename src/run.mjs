@@ -24,10 +24,10 @@ if (process.env.SAMPLE === "true") {
 
 process.chdir(root);
 const { renderStories } = await import("./render.mjs");
-const { storyPageUrl, publishStories } = await import("./site.mjs");
+const { storyPageUrl, storyShareUrl, publishStories } = await import("./site.mjs");
 const settings = JSON.parse(await fs.readFile(path.join(root, "config/settings.json"), "utf8"));
 if (settings.siteUrl && settings.qrOnStory !== false) {
-  for (const s of stories) s.pageUrl = storyPageUrl(settings.siteUrl, s);
+  for (const s of stories) { s.pageUrl = storyPageUrl(settings.siteUrl, s); s.shareUrl = storyShareUrl(settings.siteUrl, s); }
 }
 
 if (report) {
@@ -53,6 +53,13 @@ if (!stories.length) {
   if (!stories.length) console.log("No story had a usable news photo, so nothing was sent.");
   if (settings.siteUrl && process.env.SAMPLE !== "true") await publishStories(stories, files, brand, settings.siteUrl);
   const sent = stories.length ? await sendStories(stories, files, brand) : 0;
+  // Captions with share links are sent by src/send-captions.mjs once the website is live.
+  if (sent && stories.some((st) => st.shareUrl)) {
+    const { captionText } = await import("./telegram.mjs");
+    const pending = stories.filter((st) => st.shareUrl).map((st) => ({ shareUrl: st.shareUrl, text: captionText(st, brand) }));
+    await fs.mkdir(path.join(root, "output"), { recursive: true });
+    await fs.writeFile(path.join(root, "output/pending-captions.json"), JSON.stringify(pending, null, 2));
+  }
   const mailed = stories.length ? await emailStories(stories, files, brand) : 0;
   // If a delivery method is set up but nothing could be delivered, don't mark
   // the stories as made, so the next hourly run tries them again.

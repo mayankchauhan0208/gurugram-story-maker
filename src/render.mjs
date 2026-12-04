@@ -116,6 +116,33 @@ async function downloadPhoto(url, articleUrl) {
   }
 }
 
+// 1200x630 link-preview card (what WhatsApp/Instagram/Telegram show when the
+// share link is pasted): news photo, Property Master logo, headline, source.
+function cardHtml(story, brand, logo, photo) {
+  const c = brand.colors;
+  const t = String(story.title || "").replace(/\s+/g, " ").trim();
+  const fs = t.length <= 70 ? 54 : t.length <= 110 ? 46 : 40;
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{width:1200px;height:630px;overflow:hidden;position:relative;font-family:${brand.fontFamily};background:${c.dark}}
+  .ph{position:absolute;inset:0;background:${photo ? `url('${photo}') center/cover` : `linear-gradient(135deg,${c.dark},#3a1013)`}}
+  .shade{position:absolute;inset:0;background:linear-gradient(180deg,#0000 0%,#0000 30%,#000c 78%,#000e 100%)}
+  .logo{position:absolute;left:36px;top:30px;background:#fff;border-radius:18px;padding:12px 18px;box-shadow:0 8px 24px #0005}
+  .logo img{height:62px;display:block}
+  .tag{position:absolute;right:36px;top:44px;background:${c.primary};color:#fff;font-weight:800;font-size:20px;letter-spacing:3px;padding:10px 18px;border-radius:99px}
+  .txt{position:absolute;left:40px;right:40px;bottom:92px;color:#fff}
+  h1{font-size:${fs}px;line-height:1.1;font-weight:850;letter-spacing:-1px;text-shadow:0 2px 12px #0008}
+  .bar{position:absolute;left:0;right:0;bottom:0;height:70px;background:${c.primary};display:flex;align-items:center;justify-content:space-between;padding:0 40px;color:#fff;font-size:24px;font-weight:700}
+  .bar b{font-weight:900}
+  </style></head><body>
+  <div class="ph"></div><div class="shade"></div>
+  <div class="logo">${logo ? `<img src="${logo}">` : `<b style="font-size:34px;color:${c.primary}">${brand.brandName}</b>`}</div>
+  <div class="tag">GURUGRAM REAL ESTATE</div>
+  <div class="txt"><h1>${t.replace(/[&<>]/g, (x) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[x]))}</h1></div>
+  <div class="bar"><span>Read full news →</span><span>News credit: <b>${String(story.source || "").replace(/[&<>]/g, "")}</b></span></div>
+  </body></html>`;
+}
+
 async function writeLinkedPdf(pngPath, pdfPath, links) {
   const { PDFDocument, PDFName, PDFString } = await import("pdf-lib");
   const pdf = await PDFDocument.create();
@@ -205,6 +232,11 @@ export async function renderStories(stories, outDir) {
           .filter((l) => l.w > 0 && l.h > 0));
         await writeLinkedPdf(`${base}.png`, `${base}.pdf`, links);
       }
+      // Link-preview card for the share link
+      await page.setViewportSize({ width: 1200, height: 630 });
+      await page.setContent(cardHtml(story, brand, logo, photo), { waitUntil: "load", timeout: 30000 }).catch(() => {});
+      await page.screenshot({ path: `${base}-card.jpg`, type: "jpeg", quality: 88 });
+      await page.setViewportSize({ width: 1080, height: 1920 });
       await fs.writeFile(`${base}.txt`, caption(story, brand));
       files.push(`${base}.png`);
       made.push(story);

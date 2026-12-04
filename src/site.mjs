@@ -33,6 +33,11 @@ export function storyId(story) {
   return h.toString(36).padStart(6, "0").slice(-6);
 }
 
+// Share link: shows a rich preview card, then opens the original article.
+export function storyShareUrl(siteUrl, story) {
+  return `${siteUrl.replace(/\/$/, "")}/go/${storyId(story)}/`;
+}
+
 export function storyPageUrl(siteUrl, story) {
   return `${siteUrl.replace(/\/$/, "")}/n/${storyId(story)}/`;
 }
@@ -108,9 +113,13 @@ export async function publishStories(stories, files, brand, siteUrl) {
     const dir = path.join(docs, "n", slug);
     await fs.mkdir(dir, { recursive: true });
     if (files[i]) await fs.copyFile(files[i], path.join(dir, "story.png"));
+    const card = files[i] ? files[i].replace(/\.png$/, "-card.jpg") : "";
+    const hasCard = card && (await fs.access(card).then(() => true).catch(() => false));
+    if (hasCard) await fs.copyFile(card, path.join(dir, "card.jpg"));
+    const preview = hasCard ? `${url}card.jpg` : `${url}story.png`;
     const photo = /^https?:/.test(story.image || "") ? story.image : "";
     const desc = story.excerpt || story.description || story.title;
-    const html = `${head(story.title, desc, `${url}story.png`, url, brand)}<body><div class="wrap">
+    const html = `${head(story.title, desc, preview, url, brand)}<body><div class="wrap">
       ${headerHtml(siteUrl)}
       ${photo ? `<div class="photo"><img src="${esc(photo)}" alt="" referrerpolicy="no-referrer" onerror="this.src='story.png'"></div>` : `<div class="photo"><img src="story.png" alt=""></div>`}
       <div class="label">${esc(story.label || "GURUGRAM REAL ESTATE")}</div>
@@ -122,6 +131,24 @@ export async function publishStories(stories, files, brand, siteUrl) {
       <a class="more" href="${esc(siteUrl)}/">More Gurugram real estate news</a>
     </div></body></html>`;
     await fs.writeFile(path.join(dir, "index.html"), html);
+
+    // /go/<id>/ : link-preview card for captions; taps go straight to the article
+    const goDir = path.join(docs, "go", slug);
+    await fs.mkdir(goDir, { recursive: true });
+    const goUrl = `${siteUrl.replace(/\/$/, "")}/go/${slug}/`;
+    const shareDesc = `${desc && desc !== story.title ? desc.slice(0, 180) : "Gurugram real estate news"} · News credit: ${story.source || "original source"} · via ${brand.brandName}`;
+    await fs.writeFile(path.join(goDir, "index.html"), `<!doctype html><html lang="en"><head><meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>${esc(story.title)}</title>
+  <meta name="description" content="${esc(shareDesc)}">
+  <meta property="og:type" content="article"><meta property="og:site_name" content="${esc(brand.brandName)} · Gurugram Real Estate">
+  <meta property="og:title" content="${esc(story.title)}"><meta property="og:description" content="${esc(shareDesc)}">
+  <meta property="og:image" content="${esc(preview)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+  <meta property="og:url" content="${esc(goUrl)}"><meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="${esc(story.link)}">
+  <script>location.replace(${JSON.stringify(String(story.link))});</script>
+  <style>body{font-family:Arial,sans-serif;background:#fbf6ee;color:#1c2126;text-align:center;padding:60px 20px;border-top:6px solid #e31e24}a{color:#e31e24;font-weight:700}</style>
+  </head><body><p>Opening the full article…</p><p><a href="${esc(story.link)}">Tap here if it doesn't open</a></p></body></html>`);
     list = list.filter((x) => x.slug !== slug);
     list.unshift({ slug, title: story.title, source: story.source, date: story.date, label: story.label, madeAt: new Date().toISOString() });
   }
