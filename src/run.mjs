@@ -28,6 +28,11 @@ if (report) {
   console.log(`\nFetched ${report.fetched} | Gurugram ${report.city} | in date ${report.inDate} | already made ${report.alreadyMade} | rejected by news filters ${report.engineRejected} | not positive ${report.notPositive} | kept ${report.kept}`);
 }
 
+if (report?.rejected?.length) {
+  console.log("\nWhy recent Gurugram articles were skipped:");
+  for (const r of report.rejected.slice(0, 40)) console.log(`  - ${String(r.title).slice(0, 90)}\n      ${r.reasons.slice(0, 4).join(" | ")}`);
+}
+
 if (!stories.length) {
   console.log("No new positive Gurugram stories this run.");
 } else {
