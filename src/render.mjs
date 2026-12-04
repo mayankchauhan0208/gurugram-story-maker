@@ -82,6 +82,28 @@ function caption(story, brand) {
   ].filter((line, i, all) => !(line === "" && all[i - 1] === "")).join("\n").trim();
 }
 
+// Some news sites refuse photos loaded from other pages (hotlink protection),
+// so download the photo like a normal browser visit and embed it directly.
+async function downloadPhoto(url, articleUrl) {
+  try {
+    const res = await fetch(url, {
+      signal: AbortSignal.timeout(20000),
+      headers: {
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36",
+        accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+        referer: articleUrl || new URL(url).origin + "/"
+      }
+    });
+    const type = (res.headers.get("content-type") || "").split(";")[0];
+    if (!res.ok || !type.startsWith("image/")) return url;
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length < 5000 || buf.length > 12e6) return url;
+    return `data:${type};base64,${buf.toString("base64")}`;
+  } catch {
+    return url;
+  }
+}
+
 async function writeLinkedPdf(pngPath, pdfPath, links) {
   const { PDFDocument, PDFName, PDFString } = await import("pdf-lib");
   const pdf = await PDFDocument.create();
@@ -125,7 +147,8 @@ export async function renderStories(stories, outDir) {
       const base = path.join(outDir, templates.length > 1
         ? `format-${String(t).padStart(2, "0")}-${TEMPLATE_NAMES[t].toLowerCase().replace(/ /g, "-")}-${String(i + 1).padStart(2, "0")}`
         : `${String(i + 1).padStart(2, "0")}-${slug}`);
-      const photo = brand.useArticleImage !== false && /^https?:/.test(story.image || "") ? story.image : "";
+      let photo = brand.useArticleImage !== false && /^https?:/.test(story.image || "") ? story.image : "";
+      if (photo) photo = await downloadPhoto(photo, story.link);
       if (brand.requireImage && !photo) {
         console.log(`  skipped (no news photo): ${story.title.slice(0, 70)}`);
         continue;
