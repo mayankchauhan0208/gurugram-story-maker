@@ -167,7 +167,7 @@ export async function renderStories(stories, outDir) {
           return img.naturalWidth >= 400 && img.naturalHeight >= 220;
         })).catch(() => false);
         if (!ok && brand.requireImage) {
-          console.log(`  skipped (photo did not load or too small): ${story.title.slice(0, 70)}`);
+          console.log(`  skipped (photo did not load or too small): ${story.title.slice(0, 70)}\n      photo: ${String(story.image).slice(0, 160)}`);
           continue;
         }
         if (!ok) {

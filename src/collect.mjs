@@ -185,7 +185,7 @@ function filterArticles(articles, { cityCode, range, maxStories, minScore, madeI
     const url = article.thumbnailImage;
     if (url) imageCount.set(url, (imageCount.get(url) || 0) + 1);
   }
-  const usedImages = new Set(made.images || []);
+  const usedImages = new Set(process.env.RESEND === "true" ? [] : made.images || []);
   for (const story of stories) {
     if (story.image && ((imageCount.get(story.image) || 0) > 1 || usedImages.has(story.image))) story.image = "";
   }
