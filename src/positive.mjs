@@ -25,7 +25,7 @@ const CATEGORIES = [
   },
   {
     label: "BIG DEAL",
-    words: ["acquires", "acquired", "acquisition", "land deal", "land parcel", "invests", "investment", "joint development",
+    words: ["acquires", "acquired", "acquisition", "land deal", "land parcel", "invests", "investment", "joint development", "invest", "to invest", "gains", "traction", "premium", "luxury",
       "partnership", "ties up", "crore deal", "leases", "leasing", "lease deal", "office space", "data centre", "data center"]
   },
   {

@@ -2,7 +2,7 @@
   "cityCode": "gurugram",
   "lookbackDays": 2,
   "maxStoriesPerRun": 6,
-  "minPositiveScore": 2,
+  "minPositiveScore": 0,
   "sourceConcurrency": 20,
   "sourceMode": "all",
   "sources": [
