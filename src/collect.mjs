@@ -189,6 +189,13 @@ function filterArticles(articles, { cityCode, range, maxStories, minScore, madeI
   }
 
   stories.sort((a, b) => b.score - a.score || String(b.date).localeCompare(String(a.date)));
+  if (settings.requireImage) {
+    for (const story of stories.filter((st) => !st.image)) {
+      report.kept -= 1;
+      report.rejected.push({ title: story.title, reasons: ["no real news photo (only a publisher banner or none)"] });
+    }
+    return { stories: stories.filter((st) => st.image).slice(0, maxStories), report, made };
+  }
   return { stories: stories.slice(0, maxStories), report, made };
 }
 

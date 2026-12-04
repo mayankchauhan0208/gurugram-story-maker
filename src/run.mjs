@@ -37,14 +37,17 @@ if (report?.rejected?.length) {
 if (!stories.length) {
   console.log("No new positive Gurugram stories this run.");
 } else {
-  const files = await renderStories(stories, outDir);
+  const rendered = await renderStories(stories, outDir);
+  const files = rendered.files;
+  stories = rendered.stories; // only stories that were actually made (e.g. had a real photo)
   console.log(`\nMade ${files.length} stories in ${path.relative(root, outDir)}:`);
   for (const s of stories) console.log(`  [${s.label}] ${s.title}`);
   const { sendStories, telegramEnabled } = await import("./telegram.mjs");
   const brand = JSON.parse(await fs.readFile(path.join(root, "config/brand.json"), "utf8"));
   const { emailStories, emailEnabled } = await import("./email.mjs");
-  const sent = await sendStories(stories, files, brand);
-  const mailed = await emailStories(stories, files, brand);
+  if (!stories.length) console.log("No story had a usable news photo, so nothing was sent.");
+  const sent = stories.length ? await sendStories(stories, files, brand) : 0;
+  const mailed = stories.length ? await emailStories(stories, files, brand) : 0;
   // If a delivery method is set up but nothing could be delivered, don't mark
   // the stories as made, so the next hourly run tries them again.
   const anyMethod = telegramEnabled() || emailEnabled();

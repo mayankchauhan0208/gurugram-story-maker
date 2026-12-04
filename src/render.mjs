@@ -109,6 +109,7 @@ export async function renderStories(stories, outDir) {
   const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
   const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
   const files = [];
+  const made = [];
   try {
     const templates = process.env.TEMPLATES
       ? process.env.TEMPLATES.split(",").map(Number)
@@ -125,6 +126,10 @@ export async function renderStories(stories, outDir) {
         ? `format-${String(t).padStart(2, "0")}-${TEMPLATE_NAMES[t].toLowerCase().replace(/ /g, "-")}-${String(i + 1).padStart(2, "0")}`
         : `${String(i + 1).padStart(2, "0")}-${slug}`);
       const photo = brand.useArticleImage !== false && /^https?:/.test(story.image || "") ? story.image : "";
+      if (brand.requireImage && !photo) {
+        console.log(`  skipped (no news photo): ${story.title.slice(0, 70)}`);
+        continue;
+      }
       await page.setContent(html(story, photo, t), { waitUntil: "load", timeout: 30000 }).catch(() => {});
       if (photo) {
         // Use the news photo only if it really loaded and is big enough; otherwise make the plain design.
@@ -135,6 +140,10 @@ export async function renderStories(stories, outDir) {
           const img = document.getElementById("ph");
           return img.naturalWidth >= 400 && img.naturalHeight >= 220;
         })).catch(() => false);
+        if (!ok && brand.requireImage) {
+          console.log(`  skipped (photo did not load or too small): ${story.title.slice(0, 70)}`);
+          continue;
+        }
         if (!ok) {
           console.log(`  (no usable photo for: ${story.title.slice(0, 60)})`);
           await page.setContent(html(story, "", t), { waitUntil: "load" });
@@ -153,9 +162,10 @@ export async function renderStories(stories, outDir) {
       }
       await fs.writeFile(`${base}.txt`, caption(story, brand));
       files.push(`${base}.png`);
+      made.push(story);
     }
   } finally {
     await browser.close();
   }
-  return files;
+  return { files, stories: made };
 }

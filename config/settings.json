@@ -20,5 +20,6 @@
     "https://realty.economictimes.indiatimes.com/rss/smart-city",
     "https://publish.tribuneindia.com/state/haryana/feed"
   ],
-  "allowStrongCivicNews": true
+  "allowStrongCivicNews": true,
+  "requireImage": true
 }
