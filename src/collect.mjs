@@ -34,8 +34,15 @@ async function readMade() {
 
 // First 2-3 sentences of the article (about 300 characters max) for the story.
 function excerptOf(article, fallback = "") {
-  const text = String(article.articleText || "").replace(/\s+/g, " ").trim();
-  const sentences = text.match(/[^.!?]+[.!?]+(?=\s|$)/g) || [];
+  // Remove bylines, dates and site furniture that sometimes leak into the text.
+  const text = String(article.articleText || "")
+    .replace(/\b(updated|published|last updated)\s*(on)?\s*:?\s*\d{1,2}\s+\w+\s+\d{4},?\s*\d{1,2}:\d{2}\s*(am|pm)?(\s*ist)?/gi, " ")
+    .replace(/\b(subscribe|sign in|log in|follow us|also read|read more|advertisement|share this article)\b/gi, " ")
+    .replace(/\s+/g, " ").trim();
+  const JUNK = /(updated on|published on|subscribe|copyright|all rights reserved|click here|whatsapp channel|google news|\bby\s+[A-Z][a-z]+\s+[A-Z][a-z]+\s*$)/i;
+  const sentences = (text.match(/[^.!?]+[.!?]+(?=\s|$)/g) || [])
+    .map((x) => x.trim())
+    .filter((x) => x.length > 25 && !JUNK.test(x) && /[a-z]/.test(x) && !/[a-z][A-Z]{2,}/.test(x));
   let out = "";
   for (const sentence of sentences) {
     const next = `${out} ${sentence.trim()}`.trim();
