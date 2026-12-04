@@ -84,6 +84,16 @@ function caption(story, brand) {
   ].filter((line, i, all) => !(line === "" && all[i - 1] === "")).join("\n").trim();
 }
 
+// News sites often give a small thumbnail; ask for a big version where the
+// address format allows it (ET/Times images, WordPress, Jagran and similar).
+function biggerPhotoUrl(url) {
+  return url
+    .replace(/width-\d+,height-\d+/i, "width-1200,height-900")
+    .replace(/([?&])(w|width)=\d+/i, "$1$2=1200").replace(/([?&])(h|height)=\d+/i, "$1$2=900")
+    .replace(/-\d{2,4}x\d{2,4}(\.(jpe?g|png|webp))/i, "$1")
+    .replace(/_(s|m|t|thumb)(\.(jpe?g|png|webp))$/i, "$2");
+}
+
 // Some news sites refuse photos loaded from other pages (hotlink protection),
 // so download the photo like a normal browser visit and embed it directly.
 async function downloadPhoto(url, articleUrl) {
@@ -150,8 +160,17 @@ export async function renderStories(stories, outDir) {
       const base = path.join(outDir, templates.length > 1
         ? `format-${String(t).padStart(2, "0")}-${TEMPLATE_NAMES[t].toLowerCase().replace(/ /g, "-")}-${String(i + 1).padStart(2, "0")}`
         : `${String(i + 1).padStart(2, "0")}-${slug}`);
-      let photo = brand.useArticleImage !== false && /^https?:/.test(story.image || "") ? story.image : "";
-      if (photo) photo = await downloadPhoto(photo, story.link);
+      const original = brand.useArticleImage !== false && /^https?:/.test(story.image || "") ? story.image : "";
+      // Try a large version of the photo first, then the original address.
+      const candidates = original ? [...new Set([biggerPhotoUrl(original), original])] : [];
+      let photo = "";
+      for (const candidate of candidates) {
+        const data = await downloadPhoto(candidate, story.link);
+        await page.setContent(`<img id="t" src="${data.replace(/"/g, "%22")}">`, { waitUntil: "load", timeout: 30000 }).catch(() => {});
+        const size = await page.evaluate(() => { const i = document.getElementById("t"); return i && i.complete ? [i.naturalWidth, i.naturalHeight] : [0, 0]; }).catch(() => [0, 0]);
+        if (size[0] >= 600 && size[1] >= 300) { photo = data; break; }
+        console.log(`  photo too small or not loading (${size[0]}x${size[1]}): ${candidate.slice(0, 120)}`);
+      }
       if (brand.requireImage && !photo) {
         console.log(`  skipped (no news photo): ${story.title.slice(0, 70)}`);
         continue;
