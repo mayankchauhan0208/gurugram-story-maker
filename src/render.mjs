@@ -140,6 +140,7 @@ export async function renderStories(stories, outDir) {
           await page.setContent(html(story, "", t), { waitUntil: "load" });
         }
       }
+      await page.evaluate(() => window.fitPhoto && window.fitPhoto()).catch(() => {});
       await page.screenshot({ path: `${base}.png`, type: "png" });
       if (brand.makePdf !== false && templates.length === 1) {
         // Pixel-exact PDF: the story image itself is the page, with invisible

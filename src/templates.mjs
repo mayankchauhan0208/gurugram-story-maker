@@ -479,15 +479,17 @@ function t14(d) {
     .h7 .ed b{display:block}
     .h7 ~ .stage .ph:before{display:none}
     /* photo + story */
-    .stage{flex:1;position:relative;display:flex;flex-direction:column;justify-content:flex-end;margin:0 -72px;padding:0 72px}
+    .stage{flex:1;position:relative;display:flex;flex-direction:column;justify-content:${d.photo ? "flex-start" : "flex-end"};margin:0 -72px;padding:0 72px}
     .ph{position:relative;flex:1;min-height:0;margin:0 -72px;overflow:hidden;z-index:0}
     .ph:before{content:"";position:absolute;inset:0 0 auto 0;height:140px;background:linear-gradient(180deg,${paper},${paper}00);z-index:3}
-    /* whole photo, never cropped: a soft blurred copy fills the space behind it */
-    .ph .blur{position:absolute;inset:-60px;background-size:cover;background-position:center;filter:blur(40px) saturate(1.1);opacity:.55}
-    .ph .full{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);z-index:2}
-    .ph .full img{width:100%!important;height:auto!important;max-height:100%;object-fit:contain!important;display:block;
-      -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 12%,#000 88%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 12%,#000 88%,transparent 100%)}
-    .story{position:relative;z-index:1;padding-top:24px}
+    /* photo: full width, whole picture (never cropped), right under the header,
+       top and bottom fading into the page colour */
+    .ph.photo{flex:0 0 auto}
+    .ph .full{position:relative;z-index:2}
+    .ph .full img{width:100%!important;height:auto!important;object-fit:contain!important;display:block}
+    .ph.photo:after{content:"";position:absolute;left:0;right:0;bottom:0;height:42%;z-index:3;background:linear-gradient(180deg,${paper}00,${paper}cc 65%,${paper})}
+    .ph.photo:before{height:90px}
+    .story{position:relative;z-index:4;padding-top:${d.photo ? 0 : 24}px;margin-top:${d.photo ? -70 : 0}px}
     .art{background:radial-gradient(700px 520px at 75% 30%, ${c.primary}14, transparent 70%), radial-gradient(600px 500px at 10% 80%, ${c.primary}0d, transparent 70%)}
     .art svg{position:absolute;left:0;right:0;bottom:40px;width:100%;height:58%}
     .art .word{position:absolute;left:0;right:0;top:12%;text-align:center;font-family:${serif};font-size:150px;font-weight:700;letter-spacing:6px;color:${c.primary}1a}
@@ -520,7 +522,7 @@ function t14(d) {
     return `<div class="mast h1">${logoTag(d)}<div class="ed"><i></i><span><b>Gurugram Edition</b> · ${day}</span><i></i></div></div>`;
   })()}
   <div class="stage">
-    ${d.photo ? `<div class="ph"><div class="blur" style="background-image:url('${esc(d.photo)}')"></div><div class="full">${photoTag(d)}</div></div>` : `<div class="ph art">${skyline(c)}<div class="word">Gurugram</div></div>`}
+    ${d.photo ? `<div class="ph photo"><div class="full">${photoTag(d)}</div></div>` : `<div class="ph art">${skyline(c)}<div class="word">Gurugram</div></div>`}
     <div class="story">
       <div class="chip">${TREND}${esc(story.label)}</div>
       <h1>${esc(title)}</h1>
@@ -532,7 +534,23 @@ function t14(d) {
       </div>
     </div>
   </div>
-  <div class="foot"><div class="socials">${d.icons}</div></div>`;
+  <div class="foot"><div class="socials">${d.icons}</div></div>
+  <script>
+    // Grow the photo to fill the free space between the header and the text.
+    // Keeps the photo's centre; trims at most a little off the sides.
+    window.fitPhoto = () => {
+      const img = document.getElementById("ph");
+      const stage = document.querySelector(".stage"), story = document.querySelector(".story");
+      if (!img || !img.naturalWidth) return;
+      const gap = stage.getBoundingClientRect().bottom - story.getBoundingClientRect().bottom;
+      if (gap <= 4) return;
+      const h = img.getBoundingClientRect().height;
+      const target = Math.min(h + gap, h * 1.5);
+      img.style.setProperty("height", target + "px", "important");
+      img.style.setProperty("object-fit", "cover", "important");
+      img.style.objectPosition = "center";
+    };
+  </script>`;
 }
 
 const TEMPLATES = { 1: t1, 2: t2, 3: t3, 4: t4, 5: t5, 6: t6, 7: t7, 8: t8, 9: t9, 10: t10, 11: t11, 12: t12, 13: t13, 14: t14 };
