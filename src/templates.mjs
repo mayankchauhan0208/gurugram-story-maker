@@ -446,6 +446,9 @@ function t14(d) {
   const today = now.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
   return `<style>${base(c, d.font, `
     body{background:${paper};color:${c.dark};display:flex;flex-direction:column;padding:0 72px 64px}
+    /* thin brand-red lines across the very top and bottom edges */
+    body:before,body:after{content:"";position:absolute;left:0;right:0;height:10px;background:${c.primary};z-index:10}
+    body:before{top:0} body:after{bottom:0}
     /* masthead (headerStyle 1, 2 or 3 in brand.json) */
     .mast{margin:0 -72px;padding:56px 72px 30px;background:${paper};position:relative;z-index:2;text-align:center}
     .mast .logo{height:124px;margin:0 auto}
