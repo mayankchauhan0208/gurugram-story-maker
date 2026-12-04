@@ -19,6 +19,7 @@ function captionHtml(story, brand) {
     story.excerpt ? esc(story.excerpt) : "",
     `News credit: ${esc(story.source || "original source")}`,
     `<a href="${esc(story.link)}">Read the full article</a>`,
+    story.pageUrl ? `Story page (for link sticker / caption): ${esc(story.pageUrl)}` : "",
     links
   ].filter(Boolean);
   let text = parts.join("\n\n");

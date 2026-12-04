@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright";
 import { renderTemplate, TEMPLATE_NAMES } from "./templates.mjs";
+import { qrSvg } from "./qr.mjs";
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 
@@ -74,6 +75,7 @@ function caption(story, brand) {
     "",
     `News credit: ${story.source || "original source"}`,
     `Read the full article: ${story.link}`,
+    story.pageUrl ? `Story page: ${story.pageUrl}` : "",
     "",
     `Follow ${brand.brandName} for daily Gurugram property updates:`,
     ...socials,
@@ -140,7 +142,8 @@ export async function renderStories(stories, outDir) {
       : [Number(process.env.TEMPLATE || brand.template || 1)];
     const html = (story, photo, t) => renderTemplate(t, {
       c: brand.colors, font: brand.fontFamily, brand, logo, photo, story,
-      title: shorten(story.title, 120), date: formatDate(story.date), icons: socialRow(brand)
+      title: shorten(story.title, 120), date: formatDate(story.date), icons: socialRow(brand),
+      qr: story.pageUrl ? qrSvg(story.pageUrl, { dark: brand.colors.dark }) : ""
     });
     for (const [i, story] of stories.entries()) for (const t of templates) {
       const slug = story.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+/, "").slice(0, 50).replace(/-+$/, "");

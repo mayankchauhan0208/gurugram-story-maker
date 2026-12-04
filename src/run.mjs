@@ -24,6 +24,11 @@ if (process.env.SAMPLE === "true") {
 
 process.chdir(root);
 const { renderStories } = await import("./render.mjs");
+const { storyPageUrl, publishStories } = await import("./site.mjs");
+const settings = JSON.parse(await fs.readFile(path.join(root, "config/settings.json"), "utf8"));
+if (settings.siteUrl && settings.qrOnStory !== false) {
+  for (const s of stories) s.pageUrl = storyPageUrl(settings.siteUrl, s);
+}
 
 if (report) {
   console.log(`\nFetched ${report.fetched} | Gurugram ${report.city} | in date ${report.inDate} | already made ${report.alreadyMade} | rejected by news filters ${report.engineRejected} | not positive ${report.notPositive} | kept ${report.kept}`);
@@ -46,6 +51,7 @@ if (!stories.length) {
   const brand = JSON.parse(await fs.readFile(path.join(root, "config/brand.json"), "utf8"));
   const { emailStories, emailEnabled } = await import("./email.mjs");
   if (!stories.length) console.log("No story had a usable news photo, so nothing was sent.");
+  if (settings.siteUrl && process.env.SAMPLE !== "true") await publishStories(stories, files, brand, settings.siteUrl);
   const sent = stories.length ? await sendStories(stories, files, brand) : 0;
   const mailed = stories.length ? await emailStories(stories, files, brand) : 0;
   // If a delivery method is set up but nothing could be delivered, don't mark

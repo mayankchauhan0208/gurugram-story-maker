@@ -505,6 +505,9 @@ function t14(d) {
     .btn{display:inline-flex;align-items:center;gap:14px;background:${c.primary};color:#fff;font-weight:800;font-size:30px;padding:20px 36px;border-radius:99px;box-shadow:0 12px 26px ${c.primary}55}
     .btn svg{width:30px;height:30px}
     .credit{font-size:23px;line-height:1.35;color:${c.muted}} .credit b{display:block;color:${c.dark};font-size:26px}
+    .qr{margin-left:auto;display:flex;flex-direction:column;align-items:center;gap:6px;background:#fff;border-radius:18px;padding:10px 10px 12px;box-shadow:0 8px 22px #0000001a}
+    .qr svg{width:190px;height:190px;display:block}
+    .qr span{font-size:17px;font-weight:800;line-height:1.2;text-align:center;color:${c.primary};text-transform:uppercase;letter-spacing:1px}
     /* footer */
     .foot{margin-top:52px;padding-top:40px;border-top:2px solid ${c.dark}1f;display:flex;justify-content:center}
     .socials{gap:22px}
@@ -531,6 +534,7 @@ function t14(d) {
       <div class="row">
         <a class="btn" href="${esc(story.link || "#")}">Read more <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
         <div class="credit">News credit${d.date ? ` · ${esc(d.date)}` : ""}<b>${esc(story.source || "Original source")}</b></div>
+        ${d.qr ? `<a class="qr" href="${esc(story.pageUrl)}">${d.qr}<span>Scan for full news</span></a>` : ""}
       </div>
     </div>
   </div>
