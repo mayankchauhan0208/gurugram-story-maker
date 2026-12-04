@@ -445,7 +445,7 @@ function t14(d) {
   const weekday = now.toLocaleDateString("en-IN", { weekday: "long", timeZone: "Asia/Kolkata" });
   const today = now.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
   return `<style>${base(c, d.font, `
-    body{background:${paper};color:${c.dark};display:flex;flex-direction:column;padding:0 72px 64px}
+    body{background:${paper};color:${c.dark};display:flex;flex-direction:column;padding:0 72px 64px;height:1920px;overflow:hidden}
     /* thin brand-red lines across the very top and bottom edges */
     body:before,body:after{content:"";position:absolute;left:0;right:0;height:10px;background:${c.primary};z-index:10}
     body:before{top:0} body:after{bottom:0}
@@ -506,8 +506,8 @@ function t14(d) {
     .btn svg{width:30px;height:30px}
     .credit{font-size:23px;line-height:1.35;color:${c.muted}} .credit b{display:block;color:${c.dark};font-size:26px}
     .qr{margin-left:auto;display:flex;flex-direction:column;align-items:center;gap:6px;background:#fff;border-radius:18px;padding:10px 10px 12px;box-shadow:0 8px 22px #0000001a}
-    .qr svg{width:190px;height:190px;display:block}
-    .qr span{font-size:17px;font-weight:800;line-height:1.2;text-align:center;color:${c.primary};text-transform:uppercase;letter-spacing:1px}
+    .qr svg{width:152px;height:152px;display:block}
+    .qr span{font-size:15px;font-weight:800;line-height:1.2;text-align:center;color:${c.primary};text-transform:uppercase;letter-spacing:1px}
     /* footer */
     .foot{margin-top:52px;padding-top:40px;border-top:2px solid ${c.dark}1f;display:flex;justify-content:center}
     .socials{gap:22px}
@@ -545,12 +545,17 @@ function t14(d) {
     // then any remainder is spread evenly between the parts of the story.
     window.fitPhoto = () => {
       const stage = document.querySelector(".stage"), story = document.querySelector(".story");
+      if (!stage || !story) return;
       const h1 = story.querySelector("h1"), ex = story.querySelector(".ex");
       const gap = () => stage.getBoundingClientRect().bottom - story.getBoundingClientRect().bottom;
       const size = (el) => parseFloat(getComputedStyle(el).fontSize);
       for (let i = 0; i < 40 && gap() > 12 && size(h1) < 92; i++) h1.style.fontSize = (size(h1) + 2) + "px";
       for (let i = 0; i < 10 && ex && gap() > 12 && size(ex) < 36; i++) ex.style.fontSize = (size(ex) + 1) + "px";
-      while (gap() < 0 && size(h1) > 40) h1.style.fontSize = (size(h1) - 2) + "px";
+      // Never let the text push the footer icons off the bottom of the image.
+      const foot = document.querySelector(".foot");
+      const overflow = () => (foot ? foot.getBoundingClientRect().bottom + 64 : 0) - 1920;
+      while ((gap() < 0 || overflow() > 0) && size(h1) > 40) h1.style.fontSize = (size(h1) - 2) + "px";
+      while (overflow() > 0 && ex && size(ex) > 22) ex.style.fontSize = (size(ex) - 1) + "px";
       const left = gap();
       if (left > 12) {
         const parts = [story.querySelector(".rule"), ex, story.querySelector(".row")].filter(Boolean);

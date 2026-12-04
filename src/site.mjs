@@ -8,6 +8,14 @@ import path from "node:path";
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const docs = path.join(root, "docs");
+const ICONS = {
+  instagram: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/>',
+  facebook: '<path d="M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8z"/>',
+  youtube: '<rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z" fill="currentColor"/>',
+  website: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  whatsapp: '<path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 1c-1-.5-2-1.5-2.5-2.5l1-1-1-2z" fill="currentColor"/>',
+  linkedin: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7"/>'
+};
 const NAMES = { instagram: "Instagram", youtube: "YouTube", website: "Website", linkedin: "LinkedIn", facebook: "Facebook", whatsapp: "WhatsApp" };
 const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -48,7 +56,9 @@ function css(c) {
   .follow{margin-top:30px;padding-top:20px;border-top:1px solid #1c21261f;text-align:center}
   .follow p{font-weight:800;margin-bottom:12px}
   .soc{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
-  .soc a{text-decoration:none;border:2px solid ${c.primary};color:${c.primary};font-weight:700;padding:9px 16px;border-radius:99px;font-size:14px}
+  .soc{gap:14px}
+  .soc a{width:52px;height:52px;border-radius:50%;background:${c.primary};color:#fff;display:grid;place-items:center;box-shadow:0 6px 16px ${c.primary}44}
+  .soc a svg{width:26px;height:26px}
   .list a.item{display:flex;gap:14px;text-decoration:none;padding:16px 0;border-bottom:1px solid #1c21261a}
   .list img{width:110px;height:110px;object-fit:cover;border-radius:12px;flex:none}
   .list h2{font-size:17px;line-height:1.3}
@@ -58,7 +68,7 @@ function css(c) {
 
 function socials(brand) {
   return (brand.socials || []).filter((s) => s.url)
-    .map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${NAMES[s.type] || s.type}</a>`).join("");
+    .map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener" aria-label="${NAMES[s.type] || s.type}" title="${NAMES[s.type] || s.type}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[s.type] || ICONS.website}</svg></a>`).join("");
 }
 
 function head(title, desc, image, url, brand) {
@@ -108,7 +118,7 @@ export async function publishStories(stories, files, brand, siteUrl) {
       ${desc && desc !== story.title ? `<p class="ex">${esc(desc)}</p>` : ""}
       <p class="credit">News credit: <b>${esc(story.source || "original source")}</b>${fmt(story.date) ? ` · ${esc(fmt(story.date))}` : ""}</p>
       <a class="btn" href="${esc(story.link)}" target="_blank" rel="noopener">Read the full article →</a>
-      <div class="follow"><p>Follow ${esc(brand.brandName)}</p><div class="soc">${socials(brand)}</div></div>
+      <div class="follow"><div class="soc">${socials(brand)}</div></div>
       <a class="more" href="${esc(siteUrl)}/">More Gurugram real estate news</a>
     </div></body></html>`;
     await fs.writeFile(path.join(dir, "index.html"), html);
@@ -123,7 +133,7 @@ export async function publishStories(stories, files, brand, siteUrl) {
     ${headerHtml(siteUrl)}
     <h1 style="margin-top:18px">Gurugram Real Estate News</h1>
     <div class="list">${items}</div>
-    <div class="follow"><p>Follow ${esc(brand.brandName)}</p><div class="soc">${socials(brand)}</div></div>
+    <div class="follow"><div class="soc">${socials(brand)}</div></div>
   </div></body></html>`;
   await fs.writeFile(path.join(docs, "index.html"), index);
   console.log(`Published ${stories.length} story page(s) to the news website.`);

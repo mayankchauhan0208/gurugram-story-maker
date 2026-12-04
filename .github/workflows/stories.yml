@@ -2,14 +2,14 @@ name: Gurugram Stories
 
 on:
   schedule:
-    # Every hour at minute 23 (GitHub may delay scheduled runs a little)
-    - cron: "23 * * * *"
+    # Every 2 hours at minute 17, India time 00:47, 02:47, 04:47 ... (GitHub may delay a little)
+    - cron: "17 */2 * * *"
   workflow_dispatch:
     inputs:
       lookback_days:
-        description: "How many days of news to look at"
+        description: "How many days of news to look at (1 = today's news)"
         required: false
-        default: "2"
+        default: "1"
       max_stories:
         description: "Maximum stories to make in this run"
         required: false
@@ -50,6 +50,12 @@ jobs:
         working-directory: engine
         run: npm ci
 
+      - name: Install fonts (Inter for headlines, serif and Hindi support)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-inter fonts-noto-core fonts-dejavu-core >/dev/null || sudo apt-get install -y -qq fonts-noto-core >/dev/null || true
+          fc-list | grep -ci inter || true
+
       - name: Install story maker dependencies
         run: |
           npm install --no-audit --no-fund
@@ -57,7 +63,7 @@ jobs:
 
       - name: Make stories and send them (Telegram and/or email)
         env:
-          LOOKBACK_DAYS: ${{ github.event.inputs.lookback_days || '2' }}
+          LOOKBACK_DAYS: ${{ github.event.inputs.lookback_days || '1' }}
           MAX_STORIES: ${{ github.event.inputs.max_stories || '6' }}
           RESEND: ${{ github.event.inputs.resend == 'true' && 'true' || 'false' }}
           # Same source list and fetch settings as the Real-Estate-News pusher

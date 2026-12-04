@@ -1,6 +1,6 @@
 {
   "cityCode": "gurugram",
-  "lookbackDays": 2,
+  "lookbackDays": 1,
   "maxStoriesPerRun": 6,
   "minPositiveScore": 0,
   "sourceConcurrency": 20,

@@ -1,6 +1,6 @@
 # Gurugram Story Maker
 
-**Fully automatic:** every hour it checks the news, and if there is new positive Gurugram real estate news, it makes Property Master story images and sends them to you on **Telegram**, with the article link and your social links in the caption. Runs free on GitHub Actions (public repo = unlimited free minutes). Your computer does not need to be on.
+**Fully automatic:** every 2 hours it checks today's news, and if there is new positive Gurugram real estate news, it makes Property Master story images and sends them to you on **Telegram**, with the article link and your social links in the caption. Runs free on GitHub Actions (public repo = unlimited free minutes). Your computer does not need to be on.
 
 ### One-time Telegram setup (free)
 1. In Telegram, open **@BotFather**, send `/newbot`, pick a name (e.g. Property Master Stories). Copy the **token** it gives you.
