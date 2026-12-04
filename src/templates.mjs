@@ -536,19 +536,22 @@ function t14(d) {
   </div>
   <div class="foot"><div class="socials">${d.icons}</div></div>
   <script>
-    // Grow the photo to fill the free space between the header and the text.
-    // Keeps the photo's centre; trims at most a little off the sides.
+    // Fill free space WITHOUT cropping the photo: the whole photo always shows.
+    // Free space is used by enlarging the headline and article text a little,
+    // then any remainder is spread evenly between the parts of the story.
     window.fitPhoto = () => {
-      const img = document.getElementById("ph");
       const stage = document.querySelector(".stage"), story = document.querySelector(".story");
-      if (!img || !img.naturalWidth) return;
-      const gap = stage.getBoundingClientRect().bottom - story.getBoundingClientRect().bottom;
-      if (gap <= 4) return;
-      const h = img.getBoundingClientRect().height;
-      const target = Math.min(h + gap, h * 1.5);
-      img.style.setProperty("height", target + "px", "important");
-      img.style.setProperty("object-fit", "cover", "important");
-      img.style.objectPosition = "center";
+      const h1 = story.querySelector("h1"), ex = story.querySelector(".ex");
+      const gap = () => stage.getBoundingClientRect().bottom - story.getBoundingClientRect().bottom;
+      const size = (el) => parseFloat(getComputedStyle(el).fontSize);
+      for (let i = 0; i < 40 && gap() > 12 && size(h1) < 92; i++) h1.style.fontSize = (size(h1) + 2) + "px";
+      for (let i = 0; i < 10 && ex && gap() > 12 && size(ex) < 36; i++) ex.style.fontSize = (size(ex) + 1) + "px";
+      while (gap() < 0 && size(h1) > 40) h1.style.fontSize = (size(h1) - 2) + "px";
+      const left = gap();
+      if (left > 12) {
+        const parts = [story.querySelector(".rule"), ex, story.querySelector(".row")].filter(Boolean);
+        for (const el of parts) el.style.marginTop = (parseFloat(getComputedStyle(el).marginTop) + left / (parts.length + 1)) + "px";
+      }
     };
   </script>`;
 }
