@@ -1,0 +1,19 @@
+{
+  "name": "gurugram-story-maker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Makes Instagram story images from positive Gurugram real estate news, using the Real-Estate-News filters.",
+  "scripts": {
+    "stories": "node src/run.mjs",
+    "sample": "SAMPLE=true node src/run.mjs",
+    "formats": "SAMPLE=true ALL_TEMPLATES=true node src/run.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.50.0",
+    "nodemailer": "^6.9.16"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

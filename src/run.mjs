@@ -1,0 +1,54 @@
+// Entry point: collect positive Gurugram news -> render story images + captions.
+import fs from "node:fs/promises";
+import path from "node:path";
+
+const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const stamp = new Date().toLocaleString("sv-SE", { timeZone: "Asia/Kolkata" }).slice(0, 16).replace(/[: ]/g, "-");
+const outDir = path.join(root, "output", stamp);
+
+// The engine can leave only unref'ed timers while a fetch settles; keep the process alive.
+const keepAlive = setInterval(() => {}, 1000);
+
+let stories;
+let report = null;
+let made = null;
+let collector = null;
+
+if (process.env.SAMPLE === "true") {
+  stories = JSON.parse(await fs.readFile(path.join(root, "config/sample-stories.json"), "utf8"));
+} else {
+  collector = await import("./collect.mjs");
+  ({ stories, report, made } = await collector.collectStories());
+}
+
+process.chdir(root);
+const { renderStories } = await import("./render.mjs");
+
+if (report) {
+  console.log(`\nFetched ${report.fetched} | Gurugram ${report.city} | in date ${report.inDate} | already made ${report.alreadyMade} | rejected by news filters ${report.engineRejected} | not positive ${report.notPositive} | kept ${report.kept}`);
+}
+
+if (!stories.length) {
+  console.log("No new positive Gurugram stories this run.");
+} else {
+  const files = await renderStories(stories, outDir);
+  console.log(`\nMade ${files.length} stories in ${path.relative(root, outDir)}:`);
+  for (const s of stories) console.log(`  [${s.label}] ${s.title}`);
+  const { sendStories, telegramEnabled } = await import("./telegram.mjs");
+  const brand = JSON.parse(await fs.readFile(path.join(root, "config/brand.json"), "utf8"));
+  const { emailStories, emailEnabled } = await import("./email.mjs");
+  const sent = await sendStories(stories, files, brand);
+  const mailed = await emailStories(stories, files, brand);
+  // If a delivery method is set up but nothing could be delivered, don't mark
+  // the stories as made, so the next hourly run tries them again.
+  const anyMethod = telegramEnabled() || emailEnabled();
+  const delivered = !anyMethod || sent > 0 || mailed > 0;
+  if (collector && delivered && process.env.DRY_RUN_STORIES !== "true") await collector.markMade(made, stories);
+}
+
+if (report) {
+  await fs.mkdir(outDir, { recursive: true });
+  await fs.writeFile(path.join(outDir, "report.json"), JSON.stringify({ ...report, stories }, null, 2));
+}
+
+clearInterval(keepAlive);

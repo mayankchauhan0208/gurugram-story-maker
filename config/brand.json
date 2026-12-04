@@ -1,0 +1,36 @@
+{
+  "template": 14,
+  "brandName": "Property Master",
+  "logo": "assets/logo.png",
+  "colors": {
+    "primary": "#e31e24",
+    "primaryDark": "#a8141a",
+    "dark": "#1c2126",
+    "muted": "#6f7f80",
+    "background": "#ffffff"
+  },
+  "fontFamily": "Inter, 'Helvetica Neue', Arial, sans-serif",
+  "topLabel": "GURUGRAM REAL ESTATE",
+  "followText": "Follow Property Master",
+  "socials": [
+    {
+      "type": "instagram",
+      "url": "https://www.instagram.com/propertymaster.gurugram"
+    },
+    {
+      "type": "youtube",
+      "url": "https://www.youtube.com/@propertymastergurugram"
+    },
+    {
+      "type": "website",
+      "url": "https://www.propertymaster.com/"
+    },
+    {
+      "type": "linkedin",
+      "url": "https://www.linkedin.com/company/property-master-pvt-ltd/"
+    }
+  ],
+  "useArticleImage": true,
+  "headerStyle": 4,
+  "instagramHandle": "@propertymaster.gurugram"
+}

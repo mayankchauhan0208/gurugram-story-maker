@@ -1,0 +1,173 @@
+// Collects positive Gurugram real estate news using the exact same fetch and
+// filter code as the Real-Estate-News pusher (checked out into ./engine).
+// This NEVER posts anything to the PropertyMaster API.
+import fs from "node:fs/promises";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { isStoryWorthy } from "./positive.mjs";
+
+const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const engineDir = path.resolve(root, process.env.ENGINE_DIR || "engine");
+const settings = JSON.parse(await fs.readFile(path.join(root, "config/settings.json"), "utf8"));
+const madePath = path.join(root, "state/made-stories.json");
+
+// Safety: make sure the engine can never publish from this tool.
+process.env.DRY_RUN = "true";
+process.env.APP_API_URL = "";
+process.env.APP_API_KEY = "";
+process.env.APP_LIST_API_URL = "";
+process.env.GITHUB_TOKEN = "";
+process.env.ENABLE_EXPERIMENTAL_SOURCES ??= "true";
+process.env.NEWS_STATE_DIR = path.join(root, "state/engine");
+
+// The engine resolves its data/config files relative to its own folder.
+process.chdir(engineDir);
+const engine = await import(pathToFileURL(path.join(engineDir, "src/index.js")).href);
+
+async function readMade() {
+  try {
+    return JSON.parse(await fs.readFile(madePath, "utf8"));
+  } catch {
+    return { ids: [], titles: [] };
+  }
+}
+
+// First 2-3 sentences of the article (about 300 characters max) for the story.
+function excerptOf(article, fallback = "") {
+  const text = String(article.articleText || "").replace(/\s+/g, " ").trim();
+  const sentences = text.match(/[^.!?]+[.!?]+(?=\s|$)/g) || [];
+  let out = "";
+  for (const sentence of sentences) {
+    const next = `${out} ${sentence.trim()}`.trim();
+    if (next.length > 300) break;
+    out = next;
+    if (out.length >= 180) break;
+  }
+  return out.length >= 80 ? out : fallback;
+}
+
+function normTitle(title = "") {
+  return title.toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+}
+
+async function pool(items, size, worker) {
+  const results = [];
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(size, items.length) }, async () => {
+    while (next < items.length) {
+      const index = next++;
+      results[index] = await worker(items[index], index);
+    }
+  }));
+  return results;
+}
+
+function getSources() {
+  if (process.env.SOURCE_URLS) return process.env.SOURCE_URLS.split(/[\n,;]+/).map((s) => s.trim()).filter(Boolean);
+  if ((process.env.SOURCE_MODE || settings.sourceMode) === "all") {
+    return engine.getSourceUrls().filter(engine.isAllowedSource);
+  }
+  return settings.sources;
+}
+
+export async function collectStories() {
+  const cityCode = settings.cityCode;
+  const lookbackDays = Number(process.env.LOOKBACK_DAYS || settings.lookbackDays);
+  const maxStories = Number(process.env.MAX_STORIES || settings.maxStoriesPerRun);
+  const minScore = Number(settings.minPositiveScore);
+  const range = { from: new Date(Date.now() - lookbackDays * 864e5), to: new Date() };
+  const made = await readMade();
+  const madeIds = new Set(made.ids);
+  const madeTitles = new Set(made.titles);
+  const sources = getSources();
+
+  if (process.env.TEST_ARTICLES_FILE) {
+    const testArticles = JSON.parse(await fs.readFile(process.env.TEST_ARTICLES_FILE, "utf8"));
+    return filterArticles(testArticles.map((a) => engine.applyCityCode(engine.cleanArticleFields(a))), { cityCode, range, maxStories, minScore, madeIds, madeTitles, made });
+  }
+
+  console.log(`Fetching ${sources.length} sources for ${cityCode} (last ${lookbackDays} days)...`);
+  const fetched = await pool(sources, Number(settings.sourceConcurrency) || 6, async (url) => {
+    try {
+      const result = await engine.fetchSourceWithRecovery(url, {});
+      const articles = Array.isArray(result) ? result : result?.articles || [];
+      console.log(`  ok  ${articles.length.toString().padStart(3)}  ${url}`);
+      return articles;
+    } catch (error) {
+      console.log(`  ERR      ${url}: ${String(error.message).slice(0, 120)}`);
+      return [];
+    }
+  });
+
+  return filterArticles(fetched.flat(), { cityCode, range, maxStories, minScore, madeIds, madeTitles, made });
+}
+
+function filterArticles(articles, { cityCode, range, maxStories, minScore, madeIds, madeTitles, made }) {
+  const report = { fetched: 0, city: 0, inDate: 0, engineRejected: 0, notPositive: 0, alreadyMade: 0, kept: 0, rejected: [] };
+  const seen = new Set();
+  const stories = [];
+
+  for (const article of articles) {
+    report.fetched += 1;
+    for (const cityArticle of engine.expandCityArticles(article)) {
+      if (cityArticle.cityCode !== cityCode) continue;
+      report.city += 1;
+      if (!engine.isWithinBackfillDateRange(cityArticle, range)) continue;
+      report.inDate += 1;
+
+      const ids = engine.articleDedupeIds(cityArticle);
+      const title = normTitle(cityArticle.title);
+      if (seen.has(title) || ids.some((id) => seen.has(id))) continue;
+      seen.add(title);
+      ids.forEach((id) => seen.add(id));
+
+      if (madeTitles.has(title) || ids.some((id) => madeIds.has(id))) {
+        report.alreadyMade += 1;
+        continue;
+      }
+
+      // Same filters as the live news pusher (an empty sent set, so news that
+      // was already posted to the app can still become a story).
+      const reasons = engine.getRejectionReasons(cityArticle, new Set());
+      if (reasons.length) {
+        report.engineRejected += 1;
+        report.rejected.push({ title: cityArticle.title, reasons });
+        continue;
+      }
+
+      const payload = engine.toApiPayload(cityArticle);
+      const positivity = isStoryWorthy(payload, minScore);
+      if (!positivity.ok) {
+        report.notPositive += 1;
+        report.rejected.push({ title: payload.title, reasons: [`not positive enough (score ${positivity.score}, bad words: ${positivity.badHits.join(", ") || "none"})`] });
+        continue;
+      }
+
+      report.kept += 1;
+      stories.push({
+        ids,
+        title: payload.title,
+        description: payload.description,
+        excerpt: excerptOf(cityArticle, payload.description),
+        source: payload.postedBy,
+        link: payload.newsLink,
+        // Real article photo only (not the publisher-logo fallback the engine uses).
+        image: payload.thumbnailImage && payload.thumbnailImage !== payload.postedByLogo &&
+          !/favicon|\/logo|logo\.(png|jpe?g|svg|webp)/i.test(payload.thumbnailImage) ? payload.thumbnailImage : "",
+        date: payload.createdAt,
+        label: positivity.label,
+        score: positivity.score
+      });
+    }
+  }
+
+  stories.sort((a, b) => b.score - a.score || String(b.date).localeCompare(String(a.date)));
+  return { stories: stories.slice(0, maxStories), report, made };
+}
+
+export async function markMade(made, stories) {
+  const ids = [...made.ids, ...stories.flatMap((s) => s.ids)].slice(-5000);
+  const titles = [...made.titles, ...stories.map((s) => normTitle(s.title))].slice(-2000);
+  await fs.mkdir(path.dirname(madePath), { recursive: true });
+  await fs.writeFile(madePath, JSON.stringify({ updatedAt: new Date().toISOString(), ids, titles }, null, 2));
+}

@@ -1,0 +1,132 @@
+// Renders 1080x1920 story/status images (Instagram story + WhatsApp status).
+import fs from "node:fs/promises";
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { chromium } from "playwright";
+import { renderTemplate, TEMPLATE_NAMES } from "./templates.mjs";
+
+const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+
+const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function shorten(text = "", max) {
+  const clean = String(text).replace(/\s+/g, " ").trim();
+  if (clean.length <= max) return clean;
+  return `${clean.slice(0, max).replace(/\s+\S*$/, "")}…`;
+}
+
+function headlineSize(title) {
+  const n = title.length;
+  if (n <= 60) return 86;
+  if (n <= 90) return 76;
+  if (n <= 120) return 66;
+  return 58;
+}
+
+function formatDate(value) {
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+}
+
+// "hindustantimes.com/cities/gurugram-news/…" — readable link shown on the image.
+function displayLink(url = "") {
+  try {
+    const u = new URL(url);
+    const host = u.hostname.replace(/^www\./, "");
+    const p = u.pathname.replace(/\/$/, "");
+    const full = `${host}${p}`;
+    return full.length > 48 ? `${full.slice(0, 46)}…` : full;
+  } catch {
+    return "";
+  }
+}
+
+async function logoDataUrl(brand) {
+  const file = path.join(root, brand.logo || "");
+  if (!brand.logo || !existsSync(file)) return "";
+  const ext = path.extname(file).slice(1).toLowerCase().replace("jpg", "jpeg").replace("svg", "svg+xml");
+  return `data:image/${ext};base64,${(await fs.readFile(file)).toString("base64")}`;
+}
+
+const ICONS = {
+  instagram: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/>',
+  facebook: '<path d="M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8a0 0 0 0 1 0 0z"/>',
+  youtube: '<rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z" fill="currentColor"/>',
+  website: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  whatsapp: '<path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 1c-1-.5-2-1.5-2.5-2.5l1-1-1-2z" fill="currentColor"/>',
+  x: '<path d="M4 4l16 16M20 4L4 20"/>',
+  linkedin: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7"/>'
+};
+
+function socialRow(brand) {
+  const items = (brand.socials || []).filter((s) => s && s.url);
+  return items.map((s) => `<div class="soc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[s.type] || ICONS.website}</svg></div>`).join("");
+}
+
+function caption(story, brand) {
+  const tags = ["#Gurugram", "#GurugramRealEstate", "#Gurgaon", "#RealEstate", "#PropertyNews", "#PropertyMaster", "#NCRRealEstate"];
+  const socials = (brand.socials || []).filter((s) => s.url).map((s) => `${({ instagram: "Instagram", youtube: "YouTube", website: "Website", linkedin: "LinkedIn", facebook: "Facebook", whatsapp: "WhatsApp", x: "X" })[s.type] || s.type}: ${s.url}`);
+  return [
+    story.title,
+    "",
+    story.description && story.description !== story.title ? story.description : "",
+    "",
+    `News credit: ${story.source || "original source"}`,
+    `Read the full article: ${story.link}`,
+    "",
+    `Follow ${brand.brandName} for daily Gurugram property updates:`,
+    ...socials,
+    "",
+    tags.join(" ")
+  ].filter((line, i, all) => !(line === "" && all[i - 1] === "")).join("\n").trim();
+}
+
+export async function renderStories(stories, outDir) {
+  const brand = JSON.parse(await fs.readFile(path.join(root, "config/brand.json"), "utf8"));
+  if (process.env.HEADER_STYLE) brand.headerStyle = Number(process.env.HEADER_STYLE);
+  const logo = await logoDataUrl(brand);
+  await fs.mkdir(outDir, { recursive: true });
+  const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
+  const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
+  const files = [];
+  try {
+    const templates = process.env.TEMPLATES
+      ? process.env.TEMPLATES.split(",").map(Number)
+      : process.env.ALL_TEMPLATES === "true"
+      ? Object.keys(TEMPLATE_NAMES).map(Number)
+      : [Number(process.env.TEMPLATE || brand.template || 1)];
+    const html = (story, photo, t) => renderTemplate(t, {
+      c: brand.colors, font: brand.fontFamily, brand, logo, photo, story,
+      title: shorten(story.title, 120), date: formatDate(story.date), icons: socialRow(brand)
+    });
+    for (const [i, story] of stories.entries()) for (const t of templates) {
+      const slug = story.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+/, "").slice(0, 50).replace(/-+$/, "");
+      const base = path.join(outDir, templates.length > 1
+        ? `format-${String(t).padStart(2, "0")}-${TEMPLATE_NAMES[t].toLowerCase().replace(/ /g, "-")}-${String(i + 1).padStart(2, "0")}`
+        : `${String(i + 1).padStart(2, "0")}-${slug}`);
+      const photo = brand.useArticleImage !== false && /^https?:/.test(story.image || "") ? story.image : "";
+      await page.setContent(html(story, photo, t), { waitUntil: "load", timeout: 30000 }).catch(() => {});
+      if (photo) {
+        // Use the news photo only if it really loaded and is big enough; otherwise make the plain design.
+        const ok = await page.waitForFunction(() => {
+          const img = document.getElementById("ph");
+          return img && img.complete;
+        }, null, { timeout: 15000 }).then(() => page.evaluate(() => {
+          const img = document.getElementById("ph");
+          return img.naturalWidth >= 400 && img.naturalHeight >= 220;
+        })).catch(() => false);
+        if (!ok) {
+          console.log(`  (no usable photo for: ${story.title.slice(0, 60)})`);
+          await page.setContent(html(story, "", t), { waitUntil: "load" });
+        }
+      }
+      await page.screenshot({ path: `${base}.png`, type: "png" });
+      await fs.writeFile(`${base}.txt`, caption(story, brand));
+      files.push(`${base}.png`);
+    }
+  } finally {
+    await browser.close();
+  }
+  return files;
+}

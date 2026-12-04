@@ -1,0 +1,23 @@
+{
+  "cityCode": "gurugram",
+  "lookbackDays": 2,
+  "maxStoriesPerRun": 6,
+  "minPositiveScore": 2,
+  "sourceConcurrency": 6,
+  "sourceMode": "curated",
+  "sources": [
+    "https://www.hindustantimes.com/feeds/rss/cities/gurugram-news/rssfeed.xml",
+    "https://realty.economictimes.indiatimes.com/tag/gurugram",
+    "https://torbitrealty.com/category/news/city-updates/gurugram/",
+    "https://realty.economictimes.indiatimes.com/rss/topstories",
+    "https://realty.economictimes.indiatimes.com/rss/lateststories",
+    "https://realty.economictimes.indiatimes.com/rss/residential",
+    "https://realty.economictimes.indiatimes.com/rss/commercial",
+    "https://realty.economictimes.indiatimes.com/rss/infrastructure",
+    "https://realty.economictimes.indiatimes.com/rss/industry",
+    "https://realty.economictimes.indiatimes.com/rss/regulatory",
+    "https://realty.economictimes.indiatimes.com/rss/rera",
+    "https://realty.economictimes.indiatimes.com/rss/smart-city",
+    "https://publish.tribuneindia.com/state/haryana/feed"
+  ]
+}

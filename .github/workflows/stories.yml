@@ -1,0 +1,78 @@
+name: Gurugram Stories
+
+on:
+  schedule:
+    # Every hour at minute 23 (GitHub may delay scheduled runs a little)
+    - cron: "23 * * * *"
+  workflow_dispatch:
+    inputs:
+      lookback_days:
+        description: "How many days of news to look at"
+        required: false
+        default: "2"
+      max_stories:
+        description: "Maximum stories to make in this run"
+        required: false
+        default: "6"
+
+concurrency:
+  group: gurugram-stories
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  stories:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Checkout news engine (Real-Estate-News, read-only)
+        uses: actions/checkout@v4
+        with:
+          repository: mayankchauhan0208/Real-Estate-News
+          path: engine
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install engine dependencies
+        working-directory: engine
+        run: npm ci
+
+      - name: Install story maker dependencies
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Make stories and send them (Telegram and/or email)
+        env:
+          LOOKBACK_DAYS: ${{ github.event.inputs.lookback_days || '2' }}
+          MAX_STORIES: ${{ github.event.inputs.max_stories || '6' }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          EMAIL_USER: ${{ secrets.EMAIL_USER }}
+          EMAIL_APP_PASSWORD: ${{ secrets.EMAIL_APP_PASSWORD }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+        run: node src/run.mjs
+
+      - name: Upload story images (backup copy)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gurugram-stories-${{ github.run_number }}
+          path: output/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Remember stories already made
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state/made-stories.json
+          git diff --cached --quiet || (git commit -m "Update made stories [skip ci]" && git pull --rebase origin HEAD && git push)
