@@ -93,6 +93,7 @@ export async function collectStories() {
   }
 
   console.log(`Fetching ${sources.length} sources for ${cityCode} (last ${lookbackDays} days)...`);
+  const startedAt = Date.now();
   const fetched = await pool(sources, Number(settings.sourceConcurrency) || 6, async (url) => {
     try {
       const result = await engine.fetchSourceWithRecovery(url, {});
@@ -105,6 +106,7 @@ export async function collectStories() {
     }
   });
 
+  console.log(`Fetched all sources in ${Math.round((Date.now() - startedAt) / 1000)}s.`);
   return filterArticles(fetched.flat(), { cityCode, range, maxStories, minScore, madeIds, madeTitles, made });
 }
 

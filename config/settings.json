@@ -3,8 +3,8 @@
   "lookbackDays": 2,
   "maxStoriesPerRun": 6,
   "minPositiveScore": 2,
-  "sourceConcurrency": 6,
-  "sourceMode": "curated",
+  "sourceConcurrency": 20,
+  "sourceMode": "all",
   "sources": [
     "https://www.hindustantimes.com/feeds/rss/cities/gurugram-news/rssfeed.xml",
     "https://realty.economictimes.indiatimes.com/tag/gurugram",

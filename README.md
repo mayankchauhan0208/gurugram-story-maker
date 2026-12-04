@@ -53,7 +53,7 @@ Set `"template"` in `config/brand.json` to choose one of 10 layouts: 1 Clean Car
 | `lookbackDays` | How many days of news to consider (default 3) |
 | `maxStoriesPerRun` | Max stories per run (default 6) |
 | `minPositiveScore` | Raise to 3 for only very strong good news |
-| `sourceMode` | `curated` (13 fast sources) or `all` (all ~536 engine sources, slower) |
+| `sourceMode` | `all` (default: every source from Real-Estate-News, same as the news pusher) or `curated` (13 fast sources) |
 | `sources` | The curated source list |
 
 Words for the good-news check are in `src/positive.mjs` (`CATEGORIES` and `BAD_WORDS`).
