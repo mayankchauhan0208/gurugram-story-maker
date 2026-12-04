@@ -1,27 +1,20 @@
 # Gurugram Story Maker
 
-**Fully automatic:** every 2 hours it checks today's news, and if there is new positive Gurugram real estate news, it makes Property Master story images and sends them to you on **Telegram**, with the article link and your social links in the caption. Runs free on GitHub Actions (public repo = unlimited free minutes). Your computer does not need to be on.
+**Fully automatic, every ~2 hours:** checks 700+ news sources with the Real-Estate-News filters. Each new positive Gurugram real estate story that has a real news photo is turned into a Property Master story and sent to **Telegram**. Free, runs on GitHub. No computer, and no person, needs to be on.
 
-### One-time Telegram setup (free)
-1. In Telegram, open **@BotFather**, send `/newbot`, pick a name (e.g. Property Master Stories). Copy the **token** it gives you.
-2. Open your new bot and press **Start** (or send "hi").
-3. Open **@userinfobot** and press Start. It shows your **ID** (a number).
-4. In this GitHub repo: **Settings → Secrets and variables → Actions → New repository secret**:
-   - `TELEGRAM_BOT_TOKEN` = the token
-   - `TELEGRAM_CHAT_ID` = your ID
+### What arrives on Telegram (per story)
+1. **Forward-ready post**: story image + caption with headline, a few lines, **📰 Read full news 👉 link**, news credit. Forward it to the WhatsApp group as it is (Telegram: long-press, Forward or Share, WhatsApp).
+2. **HD image file**: full quality, for Instagram stories / WhatsApp status.
+3. **📋 Copy & paste caption** (about 1–2 minutes later): plain text with the link. Pasted on its own in WhatsApp/LinkedIn/Telegram, the link shows a **preview card** (photo, headline, Property Master logo). Tapping it opens the **original news article**.
 
-### Email setup (free, optional; works alongside or instead of Telegram)
-1. Use a Gmail account with **2-Step Verification** turned on.
-2. Go to **myaccount.google.com/apppasswords**, create an App Password named "Story Maker" and copy the 16 letters.
-3. Add GitHub secrets: `EMAIL_USER` = the Gmail address, `EMAIL_APP_PASSWORD` = the 16 letters, `EMAIL_TO` = where to receive (optional; defaults to the same address; several separated by commas).
+### Links
+- **Share link** (`/go/<id>/`): preview card, then opens the source article instantly. Use this in captions.
+- **Story page** (`/n/<id>/`): Property Master page with the news, *Read the full article* button and social icons. The QR code on the image opens this.
+- **All news**: https://mayankchauhan0208.github.io/gurugram-story-maker/
 
-Each hourly run with new stories sends **one email** with all story images attached at full size, plus the headline, a few lines, the news credit and a "Read the full article" button for each.
-
-Every morning this makes ready-to-post **Property Master** story/status images (1080×1920, for Instagram stories and WhatsApp status) from **positive Gurugram real estate news**.
-
-- Uses the **same fetch code and filters** as your `Real-Estate-News` pusher (it checks that repo out as `engine/` on every run, so filter improvements there apply here automatically).
-- Adds a stricter **good-news-only** check (`src/positive.mjs`): a story needs clear positive signals (launch, infrastructure, sales, price growth, deals, approvals) and **no** bad-news words (delay, fraud, FIR, demolition, fall, decline…).
-- **Never posts anything** to PropertyMaster or Instagram. It only makes images + captions for you to review and post.
+### How it keeps running
+GitHub's own schedule skipped this repo, so each run **starts the next run itself** about 2 hours later (`next-run` job). Only the newest run continues the chain, so manual runs never create duplicates. A tiny daily commit keeps GitHub from pausing the repo.
+To restart it manually: **Actions → Gurugram Stories → Run workflow**.
 
 ## Output
 
