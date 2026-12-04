@@ -47,7 +47,8 @@ function excerptOf(article, fallback = "") {
 }
 
 // Publisher stock/share banners are not real news photos.
-const GENERIC_IMAGE = /favicon|\/logo|logo\.(png|jpe?g|svg|webp)|default|placeholder|fallback|generic|no[-_]?image|og[-_]?image|share[-_]?image|social[-_]?share|banner|\/static\//i;
+// e.g. Hindustan Times' "CITIES NEWS" banner: .../Cities_Image_Ai_Generated_2_version_....webp
+const GENERIC_IMAGE = /favicon|\/logo|logo\.(png|jpe?g|svg|webp)|default|placeholder|fallback|generic|no[-_]?image|og[-_]?image|share[-_]?image|social[-_]?share|banner|\/static\/|ai[-_]?generated|cities[-_]?(image|news)|city[-_]?news|news[-_]?(image|logo|banner|thumb)|stock[-_]?(image|photo)|representative|file[-_]?photo[-_]?default/i;
 
 function normTitle(title = "") {
   return title.toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
