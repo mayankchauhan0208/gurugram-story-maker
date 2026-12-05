@@ -33,24 +33,32 @@ async function readMade() {
 }
 
 // First 2-3 sentences of the article (about 300 characters max) for the story.
+// The article's own opening lines, as whole sentences (2-3, up to ~300 chars).
+// Picture captions/credits, bylines and site furniture are removed, and
+// abbreviations like "Rs.", "sq. ft." or "Pvt. Ltd." never end a sentence.
+const ABBR = /\b(rs|sq|ft|no|nos|dr|mr|mrs|ms|st|sr|jr|ltd|pvt|co|inc|govt|dept|sec|approx|est|vs|etc|mt|km|cr|lakh|bn|mn|u\.s|i\.e|e\.g)\.(?=\s*[a-z0-9(])/gi;
+const CAPTION = /^(photo|image|picture|pic|representational|representative|file photo|credit|courtesy|source|graphic|video|watch|listen)\b/i;
+
 function excerptOf(article, fallback = "") {
-  // Remove bylines, dates and site furniture that sometimes leak into the text.
-  const text = String(article.articleText || "")
+  let text = String(article.articleText || "")
     .replace(/\b(updated|published|last updated)\s*(on)?\s*:?\s*\d{1,2}\s+\w+\s+\d{4},?\s*\d{1,2}:\d{2}\s*(am|pm)?(\s*ist)?/gi, " ")
     .replace(/\b(subscribe|sign in|log in|follow us|also read|read more|advertisement|share this article)\b/gi, " ")
+    // a caption glued to the first sentence ("Photo: AI ImageAs projects...")
+    .replace(/\b([Pp]hoto|PHOTO|[Ii]mage|IMAGE|[Pp]icture|[Pp]ic)\s*([Cc]redit)?\s*:\s*[^.]*?[a-z](?=[A-Z][a-z])/g, " ")
     .replace(/\s+/g, " ").trim();
+  text = text.replace(ABBR, (m) => m.replace(/\.$/, "․"));
   const JUNK = /(updated on|published on|subscribe|copyright|all rights reserved|click here|whatsapp channel|google news|\bby\s+[A-Z][a-z]+\s+[A-Z][a-z]+\s*$)/i;
   const sentences = (text.match(/[^.!?]+[.!?]+(?=\s|$)/g) || [])
-    .map((x) => x.trim())
-    .filter((x) => x.length > 25 && !JUNK.test(x) && /[a-z]/.test(x) && !/[a-z][A-Z]{2,}/.test(x));
+    .map((x) => x.trim().replace(/․/g, "."))
+    .filter((x) => x.length > 25 && !JUNK.test(x) && !CAPTION.test(x) && /[a-z]/.test(x) && !/[a-z][A-Z]{2,}/.test(x));
   let out = "";
   for (const sentence of sentences) {
-    const next = `${out} ${sentence.trim()}`.trim();
-    if (next.length > 300) break;
+    const next = `${out} ${sentence}`.trim();
+    if (next.length > 320) break;
     out = next;
-    if (out.length >= 180) break;
+    if (out.length >= 200) break;
   }
-  return out.length >= 80 ? out : fallback;
+  return out.length >= 80 ? out : String(fallback || "").replace(CAPTION, "").trim();
 }
 
 // Publisher stock/share banners are not real news photos.
