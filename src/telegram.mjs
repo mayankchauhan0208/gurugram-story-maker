@@ -46,19 +46,19 @@ function shortExcerpt(story, max = 200) {
   return ex.length <= max ? ex : `${ex.slice(0, max).replace(/\s+\S*$/, "")}…`;
 }
 
-// Caption for the forward-ready post (Telegram HTML; plain text survives copying).
+// The only message per story: story image + caption with embedded links.
+//   📰 Read full article        (links to the original news article)
+//   Follow us on:
+//   Instagram | YouTube | LinkedIn   (each links to the Property Master page)
 function postCaption(story, brand) {
-  const link = story.shareUrl || story.link;
-  const parts = [
-    `<b>${esc(story.title)}</b>`,
-    shortExcerpt(story) ? esc(shortExcerpt(story)) : "",
-    `📰 Read full news 👉 ${esc(link)}`,
-    `News credit: ${esc(story.source || "original source")}`,
-    `${esc(brand.brandName)} | Gurugram Real Estate`
-  ].filter(Boolean);
-  let text = parts.join("\n\n");
-  if (text.length > 1000) text = parts.filter((p) => p !== esc(shortExcerpt(story))).join("\n\n").slice(0, 1000);
-  return text;
+  const pick = (type) => (brand.socials || []).find((x) => x.type === type && x.url);
+  const follow = [["instagram", "Instagram"], ["youtube", "YouTube"], ["linkedin", "LinkedIn"]]
+    .map(([type, label]) => pick(type) ? `<a href="${esc(pick(type).url)}">${label}</a>` : "")
+    .filter(Boolean).join(" | ");
+  return [
+    `<a href="${esc(story.link)}">📰 Read full article</a>`,
+    follow ? `Follow us on:\n${follow}` : ""
+  ].filter(Boolean).join("\n\n");
 }
 
 // Plain text for the copy-ready caption (WhatsApp, Instagram, LinkedIn...).
@@ -91,19 +91,11 @@ export async function sendStories(stories, files, brand) {
         f.append("chat_id", chatId);
         f.append("caption", postCaption(story, brand));
         f.append("parse_mode", "HTML");
+        f.append("show_caption_above_media", "false");
         f.append("photo", new Blob([bytes], { type: "image/png" }), path.basename(file));
         return f;
       });
       sent += 1;
-      // 2. HD file for Instagram story / WhatsApp status
-      await call("sendDocument", () => {
-        const f = new FormData();
-        f.append("chat_id", chatId);
-        f.append("caption", "⬆️ HD image for Instagram story / WhatsApp status");
-        f.append("disable_notification", "true");
-        f.append("document", new Blob([bytes], { type: "image/png" }), path.basename(file));
-        return f;
-      }).catch((e) => console.log(`  HD file failed: ${e.message}`));
     } catch (error) {
       console.log(`  could not send "${story.title.slice(0, 60)}": ${error.message}`);
     }

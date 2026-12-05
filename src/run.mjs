@@ -54,7 +54,7 @@ if (!stories.length) {
   if (settings.siteUrl && process.env.SAMPLE !== "true") await publishStories(stories, files, brand, settings.siteUrl);
   const sent = stories.length ? await sendStories(stories, files, brand) : 0;
   // Captions with share links are sent by src/send-captions.mjs once the website is live.
-  if (sent && stories.some((st) => st.shareUrl)) {
+  if (false && sent && stories.some((st) => st.shareUrl)) { // separate caption message turned off: one message per story
     const { captionText } = await import("./telegram.mjs");
     const pending = stories.filter((st) => st.shareUrl).map((st) => ({ shareUrl: st.shareUrl, text: captionText(st, brand) }));
     await fs.mkdir(path.join(root, "output"), { recursive: true });
