@@ -19,7 +19,10 @@ function ago(date) {
   return days <= 6 ? `${days} day${days === 1 ? "" : "s"} ago` : fmt(date);
 }
 
-const thumb = (x, base) => `${base}n/${x.slug}/${x.hasCard ? "card.jpg" : "story.png"}`;
+// Thumbnail = the article's own photo (no custom card): the saved copy if we
+// have one, else the publisher's photo address, else the story image.
+const fallbackImg = (x, base) => `${base}n/${x.slug}/${x.hasCard ? "card.jpg" : "story.png"}`;
+const thumb = (x, base) => x.hasPhoto ? `${base}n/${x.slug}/photo.jpg` : /^https?:/.test(x.photo || "") ? x.photo : fallbackImg(x, base);
 const cleanUrl = (u) => String(u || "").replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
 
 function styles(c) {
@@ -171,7 +174,7 @@ ${url ? `<meta property="og:url" content="${esc(url)}"><link rel="canonical" hre
 
 function row(x, base) {
   return `<li><a class="row" href="${base}n/${esc(x.slug)}/">
-    <div class="row-img"><img src="${thumb(x, base)}" alt="" loading="lazy"></div>
+    <div class="row-img"><img src="${esc(thumb(x, base))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='${fallbackImg(x, base)}'"></div>
     <div>
       <span class="chip">${esc(x.label || "GURUGRAM")}</span>
       <h2 class="row-title">${esc(x.title)}</h2>
@@ -192,7 +195,7 @@ export function buildHome(list, brand, siteUrl, socialIcons) {
     </div>
     ${list.length ? `<ul class="news">${list.slice(0, 100).map((x) => row(x, "")).join("")}</ul>` : ""}
   </div>`;
-  return page({ title: `${brand.brandName} · Gurugram Real Estate News`, desc, image: list[0] ? `${site}/${thumb(list[0], "")}` : `${site}/logo.png`, url: `${site}/`, brand, base: "", active: "home", body });
+  return page({ title: `${brand.brandName} · Gurugram Real Estate News`, desc, image: list[0] ? (/^https?:/.test(thumb(list[0], "")) ? thumb(list[0], "") : `${site}/${thumb(list[0], "")}`) : `${site}/logo.png`, url: `${site}/`, brand, base: "", active: "home", body });
 }
 
 export function buildArticle(x, list, brand, siteUrl, socialIcons) {
@@ -201,7 +204,7 @@ export function buildArticle(x, list, brand, siteUrl, socialIcons) {
   const base = "../../";
   const url = `${site}/n/${x.slug}/`;
   const fallback = x.hasCard ? "card.jpg" : "story.png";
-  const photo = /^https?:/.test(x.photo || "") ? x.photo : fallback;
+  const photo = x.hasPhoto ? "photo.jpg" : /^https?:/.test(x.photo || "") ? x.photo : fallback;
   const wa = `https://wa.me/?text=${encodeURIComponent(`${x.title}\n${url}`)}`;
   const others = list.filter((o) => o.slug !== x.slug).slice(0, 5);
   const body = `<div class="wrap">
@@ -223,5 +226,5 @@ export function buildArticle(x, list, brand, siteUrl, socialIcons) {
     </article>
     ${others.length ? `<div class="section-title">More Gurugram news</div><ul class="news">${others.map((o) => row(o, base)).join("")}</ul>` : ""}
   </div>`;
-  return page({ title: `${x.title} · ${brand.brandName}`, desc: x.excerpt || x.title, image: `${url}${fallback}`, url, brand, base, active: "", body, type: "article" });
+  return page({ title: `${x.title} · ${brand.brandName}`, desc: x.excerpt || x.title, image: /^https?:/.test(photo) ? photo : `${url}${photo}`, url, brand, base, active: "", body, type: "article" });
 }

@@ -116,6 +116,32 @@ async function downloadPhoto(url, articleUrl) {
   }
 }
 
+// The article's own photo, kept edge to edge. If it is small (under 1080 px
+// wide) it is upscaled to a sharp 1080 px version (Lanczos + light sharpen),
+// so the story and the website never show a blurry picture. Also saved as a
+// JPG file for the website thumbnail and story page.
+async function enhancePhoto(dataUrl, file) {
+  if (!dataUrl.startsWith("data:")) return dataUrl;
+  try {
+    const { default: sharp } = await import("sharp");
+    const input = Buffer.from(dataUrl.split(",")[1], "base64");
+    const meta = await sharp(input).metadata();
+    let img = sharp(input).rotate();
+    if ((meta.width || 0) < 1080) {
+      img = img.resize({ width: 1080, kernel: "lanczos3", withoutEnlargement: false }).sharpen({ sigma: 0.8 });
+      console.log(`  photo upscaled ${meta.width}x${meta.height} -> 1080 wide`);
+    } else if (meta.width > 1600) {
+      img = img.resize({ width: 1600, kernel: "lanczos3" });
+    }
+    const out = await img.jpeg({ quality: 90, mozjpeg: true }).toBuffer();
+    if (file) await fs.writeFile(file, out);
+    return `data:image/jpeg;base64,${out.toString("base64")}`;
+  } catch (e) {
+    console.log(`  photo kept as is (${e.message.slice(0, 80)})`);
+    return dataUrl;
+  }
+}
+
 // 1200x630 link-preview card (what WhatsApp/Instagram/Telegram show when the
 // share link is pasted): news photo, Property Master logo, headline, source.
 function cardHtml(story, brand, logo, photo) {
@@ -196,7 +222,7 @@ export async function renderStories(stories, outDir) {
         const data = await downloadPhoto(candidate, story.link);
         await page.setContent(`<img id="t" src="${data.replace(/"/g, "%22")}">`, { waitUntil: "load", timeout: 30000 }).catch(() => {});
         const size = await page.evaluate(() => { const i = document.getElementById("t"); return i && i.complete ? [i.naturalWidth, i.naturalHeight] : [0, 0]; }).catch(() => [0, 0]);
-        if (size[0] >= 600 && size[1] >= 300) { photo = data; break; }
+        if (size[0] >= 400 && size[1] >= 220) { photo = await enhancePhoto(data, `${base}-photo.jpg`); break; }
         console.log(`  photo too small or not loading (${size[0]}x${size[1]}): ${candidate.slice(0, 120)}`);
       }
       if (brand.requireImage && !photo) {
