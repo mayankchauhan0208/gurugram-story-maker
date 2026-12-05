@@ -55,14 +55,16 @@ function excerptOf(article, fallback = "") {
   const sentences = (text.match(/[^.!?]+[.!?]+(?=\s|$)/g) || [])
     .map((x) => x.trim().replace(/․/g, "."))
     .filter((x) => x.length > 25 && !JUNK.test(x) && !CAPTION.test(x) && !/\b(photo|image|picture|pic)\s*(credit)?\s*:/i.test(x) && /[a-z]/.test(x) && !/[a-z][A-Z]{2,}/.test(x));
+  // 2-3 whole sentences: aim for ~200+ characters, allow up to ~380 so a short
+  // opening line can still take the (longer) sentence after it.
   let out = "";
   for (const sentence of sentences) {
     const next = `${out} ${sentence}`.trim();
-    if (next.length > 320) break;
+    if (out && next.length > 380) break;
     out = next;
     if (out.length >= 200) break;
   }
-  return out.length >= 80 ? out : String(fallback || "").replace(CAPTION, "").trim();
+  return out.length >= 50 ? out : String(fallback || "").replace(CAPTION, "").trim();
 }
 
 // Publisher stock/share banners are not real news photos.
