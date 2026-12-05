@@ -238,24 +238,30 @@ function decode(text = "") {
 // only <p> text from the story body, never picture captions, bylines,
 // "also read" links or related-story boxes.
 function openingParagraphs(html) {
-  let body = html
+  const cleaned = html
     .replace(/<(script|style|noscript|figure|figcaption|aside|nav|header|footer|form|button|svg|iframe|table)\b[\s\S]*?<\/\1>/gi, " ")
     .replace(/<!--[\s\S]*?-->/g, " ");
-  const article = body.match(/<article\b[\s\S]*<\/article>/i);
-  if (article) body = article[0];
   const SKIP = /^(also read|read more|read also|subscribe|follow us|click here|download|watch|listen|photo|image|picture|representational|file photo|credit|courtesy|source:|disclaimer|copyright|published|updated|written by|by [A-Z][a-z]+ [A-Z][a-z]+$)/i;
-  const paras = [];
   // Picture captions often sit in ordinary <p> tags: skip any paragraph marked
   // as a caption/credit/byline, or carrying a "Photo: ..." style credit.
   const CREDIT = /\b(photo|image|picture|pic|graphic|visual)s?\s*(credit|courtesy)?\s*:|\(photo|\bphoto credit\b|\bfile photo\b|\brepresentational (image|photo|picture)\b/i;
-  for (const m of body.matchAll(/<p\b([^>]*)>([\s\S]*?)<\/p>/gi)) {
-    if (/caption|credit|byline|author|dateline|subtitle|summary|standfirst|tag/i.test(m[1])) continue;
-    const text = decode(m[2]);
-    if (text.length < 60 || SKIP.test(text) || CREDIT.test(text) || !/[a-z]{3}/.test(text) || !/[.!?]["')]?$/.test(text)) continue;
-    paras.push(text);
-    if (paras.join(" ").length > 900) break;
-  }
-  return paras.join(" ");
+  const read = (body) => {
+    const paras = [];
+    for (const m of body.matchAll(/<p\b([^>]*)>([\s\S]*?)<\/p>/gi)) {
+      if (/caption|credit|byline|author|dateline|subtitle|summary|standfirst|tag/i.test(m[1])) continue;
+      // "Summary"/"Highlights" bullets are list items, not the article's lines
+      if (/<li\b[^>]*>\s*$/i.test(body.slice(Math.max(0, m.index - 200), m.index))) continue;
+      const text = decode(m[2]);
+      if (text.length < 60 || SKIP.test(text) || CREDIT.test(text) || !/[a-z]{3}/.test(text) || !/[.!?]["')]?$/.test(text)) continue;
+      paras.push(text);
+      if (paras.join(" ").length > 900) break;
+    }
+    return paras.join(" ");
+  };
+  // Prefer the <article> block, but many sites keep the story text outside it.
+  const article = cleaned.match(/<article\b[\s\S]*<\/article>/i);
+  const fromArticle = article ? read(article[0]) : "";
+  return fromArticle.length >= 120 ? fromArticle : read(cleaned);
 }
 
 // Reads each story's article page once: restores a shortened headline and
