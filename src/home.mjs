@@ -88,19 +88,21 @@ function styles(c) {
   .section-title{display:flex;align-items:center;gap:14px;margin:48px 0 4px;font-size:13px;font-weight:800;letter-spacing:3px;text-transform:uppercase}
   .section-title:after{content:"";flex:1;height:1px;background:var(--line)}
   /* footer: social media */
-  footer.site{margin-top:60px;background:var(--ink);color:#fff;position:relative;overflow:hidden}
-  footer.site:before{content:"";position:absolute;inset:0 0 auto;height:6px;background:var(--red)}
-  .foot{padding:46px 0 26px;display:grid;grid-template-columns:1.3fr 1fr;gap:30px;align-items:center}
-  .foot-logo{display:inline-block;background:#fff;border-radius:12px;padding:10px 14px}
-  .foot-logo img{height:44px}
-  .foot p{margin-top:14px;color:#ffffffa6;font-size:15px;line-height:1.6;max-width:430px}
-  .follow h3{font-size:13px;letter-spacing:3px;text-transform:uppercase;color:#ffffffa6;margin-bottom:14px}
-  .soc{display:flex;gap:12px;flex-wrap:wrap}
+  footer.site{margin-top:60px;background:var(--ink);color:#fff;text-align:center}
+  .foot-brand{background:#fff;border-top:6px solid var(--red);padding:26px 0}
+  .foot-brand img{height:64px;margin:0 auto}
+  .foot{padding:36px 0 30px}
+  .foot p{color:#ffffffb3;font-size:16px;line-height:1.6;max-width:520px;margin:0 auto}
+  .foot .motto{margin-top:6px;font-size:12px;font-weight:800;letter-spacing:4px;text-transform:uppercase;color:var(--red)}
+  .follow{margin-top:26px}
+  .follow h3{font-size:12px;letter-spacing:3px;text-transform:uppercase;color:#ffffff8c;margin-bottom:14px;font-weight:700}
+  .soc{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
   .soc a{width:50px;height:50px;border-radius:50%;background:var(--red);display:grid;place-items:center;color:#fff;transition:transform .15s,background .15s}
   .soc a:hover{transform:translateY(-2px);background:var(--red2)}
   .soc svg{width:24px;height:24px}
-  .legal{border-top:1px solid #ffffff1f;padding:18px 0 26px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;color:#ffffff8c}
+  .legal{border-top:1px solid #ffffff1f;padding:18px 0 24px;font-size:13px;line-height:1.7;color:#ffffff8c}
   .legal a{color:#fff;font-weight:600}
+  .legal .sep{margin:0 8px;opacity:.5}
   @media (max-width:800px){
     .row{grid-template-columns:132px 1fr;gap:16px;padding:20px 0;align-items:start}
     .row-img{border-radius:10px}
@@ -109,7 +111,6 @@ function styles(c) {
     .chip{font-size:10px;padding:4px 8px}
     .meta{font-size:12px;margin-top:8px;flex-direction:column;align-items:flex-start;gap:2px}
     .meta .dot{display:none}
-    .foot{grid-template-columns:1fr}
     .tagline{display:none}
   }
   @media (max-width:560px){
@@ -121,6 +122,7 @@ function styles(c) {
     .lede{font-size:18px}
     .source-box{padding:18px}
     .btn{width:100%;justify-content:center}
+    .legal .sep{display:block;height:0;overflow:hidden;margin:0}
   }`;
 }
 
@@ -152,19 +154,18 @@ ${url ? `<meta property="og:url" content="${esc(url)}"><link rel="canonical" hre
   </div></div>
 </header>
 <main>${body}</main>
-<footer class="site" id="follow"><div class="wrap">
-  <div class="foot">
-    <div>
-      <a class="foot-logo" href="${base}"><img src="${base}logo.png" alt="${esc(brand.brandName)}"></a>
-      <p>Property Master: your partner for homes and investments in Gurugram. Personal · Professional · Prompt.</p>
+<footer class="site" id="follow">
+  <div class="foot-brand"><a href="${base}"><img src="${base}logo.png" alt="${esc(brand.brandName)}"></a></div>
+  <div class="wrap">
+    <div class="foot">
+      <p>Your partner for homes and investments in Gurugram.</p>
+      <div class="follow"><h3>Follow us</h3><div class="soc">${brand._icons || ""}</div></div>
     </div>
-    <div class="follow"><h3>Follow ${esc(brand.brandName)}</h3><div class="soc">${brand._icons || ""}</div></div>
+    <div class="legal">
+      © ${today.getFullYear()} ${esc(brand.brandName)} Pvt Ltd<span class="sep">|</span>News and images are credited to their original publishers${web ? `<span class="sep">|</span><a href="${esc(web.url)}" target="_blank" rel="noopener">${esc(cleanUrl(web.url))}</a>` : ""}
+    </div>
   </div>
-  <div class="legal">
-    <span>© ${today.getFullYear()} ${esc(brand.brandName)} Pvt Ltd</span>
-    <span>All news belongs to the credited publishers.${web ? ` · <a href="${esc(web.url)}" target="_blank" rel="noopener">${esc(cleanUrl(web.url))}</a>` : ""}</span>
-  </div>
-</div></footer>
+</footer>
 </body></html>`;
 }
 
