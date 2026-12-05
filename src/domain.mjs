@@ -1,7 +1,7 @@
 // Switches the news website to the custom domain (propertymaster.org) as soon
 // as its DNS points to GitHub Pages. Safe to run on every workflow run:
 // - DNS not ready yet  -> does nothing (site stays on the github.io address)
-// - DNS ready          -> writes docs/CNAME, updates siteUrl, rebuilds pages
+// - DNS ready          -> writes docs/CNAME (connects Pages), rebuilds pages
 // - already switched   -> does nothing
 // Prints "switched=true|false" and "domain=<name>" for the workflow.
 import fs from "node:fs/promises";
@@ -25,7 +25,8 @@ await out("domain", domain);
 if (!domain) { console.log("No customDomain set."); await out("switched", "false"); process.exit(0); }
 
 const target = `https://${domain}`;
-const already = String(settings.siteUrl || "").replace(/\/$/, "") === target;
+const cnameFile = path.join(root, "docs", "CNAME");
+const already = (await fs.readFile(cnameFile, "utf8").catch(() => "")).trim().toLowerCase() === domain;
 let ready = false;
 try {
   const ips = await dns.resolve4(domain);
@@ -37,17 +38,20 @@ try {
 await out("ready", ready ? "true" : "false");
 
 if (!ready || already) {
-  if (already) console.log("Site is already on the custom domain.");
+  if (already) console.log("Website is already connected to the custom domain.");
   await out("switched", "false");
   await out("live", already ? "true" : "false");
   process.exit(0);
 }
 
-await fs.writeFile(path.join(root, "docs", "CNAME"), `${domain}\n`);
-settings.previousSiteUrl = settings.siteUrl;
-settings.siteUrl = target;
-await fs.writeFile(settingsFile, `${JSON.stringify(settings, null, 2)}\n`);
+// DNS is live: connect GitHub Pages to the domain (QR codes and links already use it).
+await fs.writeFile(cnameFile, `${domain}\n`);
+if (String(settings.siteUrl || "").replace(/\/$/, "") !== target) {
+  settings.previousSiteUrl = settings.siteUrl;
+  settings.siteUrl = target;
+  await fs.writeFile(settingsFile, `${JSON.stringify(settings, null, 2)}\n`);
+}
 await rebuildHome(brand, target).catch((e) => console.log(`Page rebuild skipped: ${e.message}`));
-console.log(`Switched the website to ${target}`);
+console.log(`Connected the website to ${target}`);
 await out("switched", "true");
 await out("live", "true");
