@@ -150,11 +150,6 @@ ${url ? `<meta property="og:url" content="${esc(url)}"><link rel="canonical" hre
       ${web ? `<a class="cta" href="${esc(web.url)}" target="_blank" rel="noopener">Explore Properties <span>→</span></a>` : ""}
     </div>
   </div></div>
-  <nav class="menu"><div class="wrap">
-    <a href="${base}" class="${active === "home" ? "on" : ""}">Latest News</a>
-    ${web ? `<a href="${esc(web.url)}" target="_blank" rel="noopener">Properties</a>` : ""}
-    <a href="#follow">Follow Us</a>
-  </div></nav>
 </header>
 <main>${body}</main>
 <footer class="site" id="follow"><div class="wrap">
