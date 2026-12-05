@@ -23,9 +23,10 @@
   .masthead{background:#fff;border-bottom:1px solid var(--line)}
   .mast{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0}
   .logo img{height:58px}
-  .edition{text-align:right;font-family:'Source Serif 4',Georgia,serif;font-size:13px;letter-spacing:2.5px;text-transform:uppercase;border-left:3px solid var(--red);padding-left:14px;line-height:1.6}
-  .edition b{display:block;color:var(--red);font-weight:600}
-  .d-short{display:none}
+  .mast-right{display:flex;align-items:center;gap:22px}
+  .tagline{font-size:12px;font-weight:800;letter-spacing:3px;text-transform:uppercase;color:var(--muted);border-right:1px solid var(--line);padding-right:22px}
+  .cta{display:inline-flex;align-items:center;gap:8px;background:var(--red);color:#fff;font-weight:800;font-size:14px;padding:12px 20px;border-radius:99px;box-shadow:0 8px 18px #e31e2433;white-space:nowrap}
+  .cta:hover{background:var(--red2)}
   nav.menu{background:var(--ink)}
   nav.menu .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
   nav.menu a{color:#ffffffcc;font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;padding:13px 14px;white-space:nowrap;border-bottom:3px solid transparent}
@@ -96,12 +97,13 @@
     .meta{font-size:12px;margin-top:8px;flex-direction:column;align-items:flex-start;gap:2px}
     .meta .dot{display:none}
     .foot{grid-template-columns:1fr}
+    .tagline{display:none}
   }
   @media (max-width:560px){
     .wrap{padding:0 16px}
     .logo img{height:44px}
-    .edition{font-size:10.5px;letter-spacing:1.5px;padding-left:10px}
-    .d-long{display:none}.d-short{display:inline}
+    .tagline{display:none}
+    .cta{font-size:12.5px;padding:10px 14px}
     .row{grid-template-columns:110px 1fr}
     .lede{font-size:18px}
     .source-box{padding:18px}
@@ -112,7 +114,10 @@
   <div class="bar"></div>
   <div class="masthead"><div class="wrap mast">
     <a class="logo" href=""><img src="logo.png" alt="Property Master"></a>
-    <div class="edition"><b>Gurugram Edition</b><span class="d-long">Saturday, 5 December 2026</span><span class="d-short">5 Dec 2026</span></div>
+    <div class="mast-right">
+      <span class="tagline">Gurugram Real Estate News</span>
+      <a class="cta" href="https://www.propertymaster.com/" target="_blank" rel="noopener">Explore Properties <span>→</span></a>
+    </div>
   </div></div>
   <nav class="menu"><div class="wrap">
     <a href="" class="on">Latest News</a>
@@ -131,7 +136,7 @@
       <span class="chip">BIG DEAL</span>
       <h2 class="row-title">Gurugram&#39;s SPR Belt Gains Luxury Housing Traction As Prices Rise 18 Per Cent In A Year</h2>
       <p class="row-ex">As projects reach completion and families move in, the SPR corridor will have to show it can work as a lived-in neighbourhood and not just an investment bet. The average rate was at Rs 16,249 per sq ft.</p>
-      <div class="meta"><span>News credit: <b>Outlook Money</b></span><span class="dot"></span><span>Just now</span><span class="more">Read more →</span></div>
+      <div class="meta"><span>News credit: <b>Outlook Money</b></span><span class="dot"></span><span>1 hour ago</span><span class="more">Read more →</span></div>
     </div>
   </a></li></ul>
   </div></main>

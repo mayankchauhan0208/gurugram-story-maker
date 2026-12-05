@@ -36,9 +36,10 @@ function styles(c) {
   .masthead{background:#fff;border-bottom:1px solid var(--line)}
   .mast{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0}
   .logo img{height:58px}
-  .edition{text-align:right;font-family:'Source Serif 4',Georgia,serif;font-size:13px;letter-spacing:2.5px;text-transform:uppercase;border-left:3px solid var(--red);padding-left:14px;line-height:1.6}
-  .edition b{display:block;color:var(--red);font-weight:600}
-  .d-short{display:none}
+  .mast-right{display:flex;align-items:center;gap:22px}
+  .tagline{font-size:12px;font-weight:800;letter-spacing:3px;text-transform:uppercase;color:var(--muted);border-right:1px solid var(--line);padding-right:22px}
+  .cta{display:inline-flex;align-items:center;gap:8px;background:var(--red);color:#fff;font-weight:800;font-size:14px;padding:12px 20px;border-radius:99px;box-shadow:0 8px 18px #e31e2433;white-space:nowrap}
+  .cta:hover{background:var(--red2)}
   nav.menu{background:var(--ink)}
   nav.menu .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
   nav.menu a{color:#ffffffcc;font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;padding:13px 14px;white-space:nowrap;border-bottom:3px solid transparent}
@@ -109,12 +110,13 @@ function styles(c) {
     .meta{font-size:12px;margin-top:8px;flex-direction:column;align-items:flex-start;gap:2px}
     .meta .dot{display:none}
     .foot{grid-template-columns:1fr}
+    .tagline{display:none}
   }
   @media (max-width:560px){
     .wrap{padding:0 16px}
     .logo img{height:44px}
-    .edition{font-size:10.5px;letter-spacing:1.5px;padding-left:10px}
-    .d-long{display:none}.d-short{display:inline}
+    .tagline{display:none}
+    .cta{font-size:12.5px;padding:10px 14px}
     .row{grid-template-columns:110px 1fr}
     .lede{font-size:18px}
     .source-box{padding:18px}
@@ -124,7 +126,6 @@ function styles(c) {
 
 function page({ title, desc, image, url, brand, base, active, body, type = "website" }) {
   const today = new Date();
-  const long = today.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
   const web = (brand.socials || []).find((s) => s.type === "website");
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -144,7 +145,10 @@ ${url ? `<meta property="og:url" content="${esc(url)}"><link rel="canonical" hre
   <div class="bar"></div>
   <div class="masthead"><div class="wrap mast">
     <a class="logo" href="${base}"><img src="${base}logo.png" alt="${esc(brand.brandName)}"></a>
-    <div class="edition"><b>Gurugram Edition</b><span class="d-long">${esc(long)}</span><span class="d-short">${esc(fmt(today))}</span></div>
+    <div class="mast-right">
+      <span class="tagline">Gurugram Real Estate News</span>
+      ${web ? `<a class="cta" href="${esc(web.url)}" target="_blank" rel="noopener">Explore Properties <span>→</span></a>` : ""}
+    </div>
   </div></div>
   <nav class="menu"><div class="wrap">
     <a href="${base}" class="${active === "home" ? "on" : ""}">Latest News</a>
