@@ -217,22 +217,60 @@ function filterArticles(articles, { cityCode, range, maxStories, minScore, madeI
 }
 
 // Long headlines arrive shortened ("…"); read the full one from the article page.
+const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36";
+
+function decode(text = "") {
+  return String(text)
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;|&#160;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;|&#x27;|&rsquo;|&lsquo;/g, "'").replace(/&ldquo;|&rdquo;/g, '"')
+    .replace(/&ndash;/g, "–").replace(/&mdash;/g, "—").replace(/&hellip;/g, "…").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/\s+/g, " ").trim();
+}
+
+// The article's opening paragraphs, read from the article page itself:
+// only <p> text from the story body, never picture captions, bylines,
+// "also read" links or related-story boxes.
+function openingParagraphs(html) {
+  let body = html
+    .replace(/<(script|style|noscript|figure|figcaption|aside|nav|header|footer|form|button|svg|iframe|table)\b[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<!--[\s\S]*?-->/g, " ");
+  const article = body.match(/<article\b[\s\S]*<\/article>/i);
+  if (article) body = article[0];
+  const SKIP = /^(also read|read more|read also|subscribe|follow us|click here|download|watch|listen|photo|image|picture|representational|file photo|credit|courtesy|source:|disclaimer|copyright|published|updated|written by|by [A-Z][a-z]+ [A-Z][a-z]+$)/i;
+  const paras = [];
+  for (const m of body.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)) {
+    const text = decode(m[1]);
+    if (text.length < 60 || SKIP.test(text) || !/[a-z]{3}/.test(text) || !/[.!?]["')]?$/.test(text)) continue;
+    paras.push(text);
+    if (paras.join(" ").length > 900) break;
+  }
+  return paras.join(" ");
+}
+
+// Reads each story's article page once: restores a shortened headline and
+// takes the subheading from the article's own opening lines.
 export async function restoreFullTitles(stories) {
   for (const story of stories) {
-    if (!/(…|\.\.\.)$/.test(story.title) || !/^https?:/.test(story.link || "")) continue;
+    if (!/^https?:/.test(story.link || "")) continue;
     try {
-      const res = await fetch(story.link, { signal: AbortSignal.timeout(15000), headers: { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36" } });
-      const html = (await res.text()).slice(0, 400000);
-      const pick = (re) => (html.match(re) || [])[1];
-      const raw = pick(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i) ||
-        pick(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:title["']/i) ||
-        pick(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || "";
-      const full = raw.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&#x27;/g, "'")
-        .replace(/\s+[|\-–]\s+[^|\-–]{2,40}$/, "").replace(/\s+/g, " ").trim();
-      const stem = story.title.replace(/(…|\.\.\.)$/, "").trim().toLowerCase().slice(0, 40);
-      if (full.length > story.title.length - 2 && full.toLowerCase().startsWith(stem)) story.title = full;
+      const res = await fetch(story.link, { signal: AbortSignal.timeout(15000), headers: { "user-agent": UA, "accept-language": "en-IN,en;q=0.9" } });
+      const html = (await res.text()).slice(0, 800000);
+      if (/(…|\.\.\.)$/.test(story.title)) {
+        const pick = (re) => (html.match(re) || [])[1];
+        const raw = pick(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i) ||
+          pick(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:title["']/i) ||
+          pick(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || "";
+        const full = decode(raw).replace(/\s+[|\-–]\s+[^|\-–]{2,40}$/, "").trim();
+        const stem = story.title.replace(/(…|\.\.\.)$/, "").trim().toLowerCase().slice(0, 40);
+        if (full.length > story.title.length - 2 && full.toLowerCase().startsWith(stem)) story.title = full;
+      }
+      const lede = excerptOf({ articleText: openingParagraphs(html) }, "");
+      if (lede) story.excerpt = lede;
     } catch {
-      // keep the shortened headline
+      // keep the engine's headline and lines
     }
   }
   return stories;
