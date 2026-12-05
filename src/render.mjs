@@ -180,7 +180,8 @@ export async function renderStories(stories, outDir) {
     const html = (story, photo, t) => renderTemplate(t, {
       c: brand.colors, font: brand.fontFamily, brand, logo, photo, story,
       title: shorten(story.title, 120), date: formatDate(story.date), icons: socialRow(brand),
-      qr: story.pageUrl ? qrSvg(story.pageUrl, { dark: brand.colors.dark }) : ""
+      // QR on the story image opens the Property Master news homepage
+      qr: (story.homeUrl || story.pageUrl) ? qrSvg(story.homeUrl || story.pageUrl, { dark: brand.colors.dark }) : ""
     });
     for (const [i, story] of stories.entries()) for (const t of templates) {
       const slug = story.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+/, "").slice(0, 50).replace(/-+$/, "");

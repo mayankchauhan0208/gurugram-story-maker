@@ -46,19 +46,11 @@ function shortExcerpt(story, max = 200) {
   return ex.length <= max ? ex : `${ex.slice(0, max).replace(/\s+\S*$/, "")}…`;
 }
 
-// The only message per story: story image + caption with embedded links.
-//   📰 Read full article        (links to the original news article)
-//   Follow us on:
-//   Instagram | YouTube | LinkedIn   (each links to the Property Master page)
-function postCaption(story, brand) {
-  const pick = (type) => (brand.socials || []).find((x) => x.type === type && x.url);
-  const follow = [["instagram", "Instagram"], ["youtube", "YouTube"], ["linkedin", "LinkedIn"]]
-    .map(([type, label]) => pick(type) ? `<a href="${esc(pick(type).url)}">${label}</a>` : "")
-    .filter(Boolean).join(" | ");
-  return [
-    `<a href="${esc(story.link)}">📰 Read full article</a>`,
-    follow ? `Follow us on:\n${follow}` : ""
-  ].filter(Boolean).join("\n\n");
+// The only message per story: story image + caption with just the link to
+// this news on the Property Master website (propertymaster.org/n/<id>/).
+// A plain link stays tappable when forwarded to WhatsApp.
+function postCaption(story) {
+  return esc(story.pageUrl || story.link);
 }
 
 // Plain text for the copy-ready caption (WhatsApp, Instagram, LinkedIn...).
@@ -89,7 +81,7 @@ export async function sendStories(stories, files, brand) {
       await call("sendPhoto", () => {
         const f = new FormData();
         f.append("chat_id", chatId);
-        f.append("caption", postCaption(story, brand));
+        f.append("caption", postCaption(story));
         f.append("parse_mode", "HTML");
         f.append("show_caption_above_media", "false");
         f.append("photo", new Blob([bytes], { type: "image/png" }), path.basename(file));

@@ -534,7 +534,7 @@ function t14(d) {
       <div class="row">
         <a class="btn" href="${esc(story.link || "#")}">Read more <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
         <div class="credit">News credit${d.date ? ` · ${esc(d.date)}` : ""}<b>${esc(story.source || "Original source")}</b></div>
-        ${d.qr ? `<a class="qr" href="${esc(story.pageUrl)}">${d.qr}<span>Scan for full news</span></a>` : ""}
+        ${d.qr ? `<a class="qr" href="${esc(story.homeUrl || story.pageUrl)}">${d.qr}<span>Scan for<br>more news</span></a>` : ""}
       </div>
     </div>
   </div>

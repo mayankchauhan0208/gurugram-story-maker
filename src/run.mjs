@@ -27,7 +27,7 @@ const { renderStories } = await import("./render.mjs");
 const { storyPageUrl, storyShareUrl, publishStories } = await import("./site.mjs");
 const settings = JSON.parse(await fs.readFile(path.join(root, "config/settings.json"), "utf8"));
 if (settings.siteUrl && settings.qrOnStory !== false) {
-  for (const s of stories) { s.pageUrl = storyPageUrl(settings.siteUrl, s); s.shareUrl = storyShareUrl(settings.siteUrl, s); }
+  for (const s of stories) { s.pageUrl = storyPageUrl(settings.siteUrl, s); s.shareUrl = storyShareUrl(settings.siteUrl, s); s.homeUrl = `${settings.siteUrl.replace(/\/$/, "")}/`; }
 }
 
 if (report) {
