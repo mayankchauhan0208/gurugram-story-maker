@@ -10,7 +10,7 @@
 ### Links
 - **Share link** (`/go/<id>/`): preview card, then opens the source article instantly. Use this in captions.
 - **Story page** (`/n/<id>/`): Property Master page with the news, *Read the full article* button and social icons. The QR code on the image opens this.
-- **All news**: https://mayankchauhan0208.github.io/gurugram-story-maker/
+- **All news**: https://propertymaster.org (until the DNS is live: https://mayankchauhan0208.github.io/gurugram-story-maker/)
 
 ### How it keeps running
 GitHub's own schedule skipped this repo, so each run **starts the next run itself** about 2 hours later (`next-run` job). Only the newest run continues the chain, so manual runs never create duplicates. A tiny daily commit keeps GitHub from pausing the repo.
