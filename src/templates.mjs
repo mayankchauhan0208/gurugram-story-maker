@@ -439,9 +439,9 @@ function t14(d) {
   const ex = excerpt.length > 220 ? 28 : 30;
   const paper = "#fbf6ee";
   const serif = "Georgia,'Times New Roman',serif";
-  // Edition date = the day the story is made (today, IST); the article's own
-  // publish date is shown next to the news credit.
-  const now = new Date();
+  // Header date = the article's own publish date (falls back to today).
+  const published = new Date(d.story.date || "");
+  const now = Number.isNaN(published.getTime()) ? new Date() : published;
   const weekday = now.toLocaleDateString("en-IN", { weekday: "long", timeZone: "Asia/Kolkata" });
   const today = now.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
   return `<style>${base(c, d.font, `
