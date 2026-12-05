@@ -156,7 +156,7 @@ ${url ? `<meta property="og:url" content="${esc(url)}"><link rel="canonical" hre
   <div class="foot">
     <div>
       <a class="foot-logo" href="${base}"><img src="${base}logo.png" alt="${esc(brand.brandName)}"></a>
-      <p>Gurugram real estate news and updates from Property Master. Personal · Professional · Prompt.</p>
+      <p>Property Master: your partner for homes and investments in Gurugram. Personal · Professional · Prompt.</p>
     </div>
     <div class="follow"><h3>Follow ${esc(brand.brandName)}</h3><div class="soc">${brand._icons || ""}</div></div>
   </div>
@@ -183,13 +183,13 @@ function row(x, base) {
 export function buildHome(list, brand, siteUrl, socialIcons) {
   const site = String(siteUrl || "").replace(/\/$/, "");
   brand._icons = socialIcons;
-  const desc = "Your trusted source for Gurugram real estate: new launches, infrastructure updates, approvals and market trends, brought to you by Property Master.";
+  const desc = "New launches, infrastructure, approvals and market trends. Everything happening in Gurugram real estate, in one place.";
   const body = `<div class="wrap">
     <div class="page-head">
       <div><div class="kicker">Gurugram Real Estate</div><h1>Latest News</h1></div>
       <p>${esc(desc)}</p>
     </div>
-    ${list.length ? `<ul class="news">${list.slice(0, 100).map((x) => row(x, "")).join("")}</ul>` : `<p class="empty">The latest Gurugram real estate news will appear here soon.</p>`}
+    ${list.length ? `<ul class="news">${list.slice(0, 100).map((x) => row(x, "")).join("")}</ul>` : ""}
   </div>`;
   return page({ title: `${brand.brandName} · Gurugram Real Estate News`, desc, image: list[0] ? `${site}/${thumb(list[0], "")}` : `${site}/logo.png`, url: `${site}/`, brand, base: "", active: "home", body });
 }
