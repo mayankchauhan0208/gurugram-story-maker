@@ -23,5 +23,6 @@
   "allowStrongCivicNews": true,
   "requireImage": true,
   "siteUrl": "https://mayankchauhan0208.github.io/gurugram-story-maker",
-  "qrOnStory": true
+  "qrOnStory": true,
+  "customDomain": "propertymaster.org"
 }

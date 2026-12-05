@@ -27,6 +27,7 @@ on:
 permissions:
   contents: write
   actions: write
+  pages: write
 
 jobs:
   stories:
@@ -65,6 +66,10 @@ jobs:
             npx playwright install --with-deps chromium
           fi
 
+      - name: Move the website to propertymaster.org once its DNS is ready
+        id: domain
+        run: node src/domain.mjs
+
       - name: Make stories and send them (Telegram and/or email)
         env:
           LOOKBACK_DAYS: ${{ github.event.inputs.lookback_days || '1' }}
@@ -102,7 +107,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           date -u +%Y-%m-%d > state/last-run-day.txt   # one small commit a day keeps the repo "active"
-          git add state/made-stories.json state/last-run-day.txt docs
+          git add state/made-stories.json state/last-run-day.txt docs config/settings.json
           git diff --cached --quiet || (git commit -m "Update made stories [skip ci]" && git pull --rebase origin HEAD && git push)
 
       - name: Send ready-to-paste captions with share links (after the website is live)
@@ -110,6 +115,25 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: node src/send-captions.mjs
+
+      - name: Connect the domain in GitHub Pages and turn on HTTPS (lock icon)
+        if: steps.domain.outputs.live == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          DOMAIN: ${{ steps.domain.outputs.domain }}
+        run: |
+          current=$(gh api "repos/$REPO/pages" --jq '.cname // ""' || echo "")
+          if [ "$current" != "$DOMAIN" ]; then
+            gh api -X PUT "repos/$REPO/pages" -f cname="$DOMAIN" && echo "Custom domain set to $DOMAIN" || echo "Could not set via API; the docs/CNAME file still connects it."
+          fi
+          https=$(gh api "repos/$REPO/pages" --jq '.https_enforced' || echo "false")
+          if [ "$https" != "true" ]; then
+            gh api -X PUT "repos/$REPO/pages" -F https_enforced=true && echo "HTTPS turned on" || echo "HTTPS certificate not issued yet; the next run will try again."
+          else
+            echo "HTTPS already on."
+          fi
 
   # GitHub's own schedule has been skipping this repo, so every run starts the
   # next one itself about 2 hours later. Only the NEWEST run keeps the chain
