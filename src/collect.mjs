@@ -47,10 +47,11 @@ function excerptOf(article, fallback = "") {
     .replace(/\b([Pp]hoto|PHOTO|[Ii]mage|IMAGE|[Pp]icture|[Pp]ic)\s*([Cc]redit)?\s*:\s*[^.]*?[a-z](?=[A-Z][a-z])/g, " ")
     .replace(/\s+/g, " ").trim();
   text = text.replace(ABBR, (m) => m.replace(/\.$/, "․"));
+  text = text.replace(/(\d)\.(?=\d)/g, "$1\u2024"); // decimals like 18.4 never end a sentence
   const JUNK = /(updated on|published on|subscribe|copyright|all rights reserved|click here|whatsapp channel|google news|\bby\s+[A-Z][a-z]+\s+[A-Z][a-z]+\s*$)/i;
   const sentences = (text.match(/[^.!?]+[.!?]+(?=\s|$)/g) || [])
     .map((x) => x.trim().replace(/․/g, "."))
-    .filter((x) => x.length > 25 && !JUNK.test(x) && !CAPTION.test(x) && /[a-z]/.test(x) && !/[a-z][A-Z]{2,}/.test(x));
+    .filter((x) => x.length > 25 && !JUNK.test(x) && !CAPTION.test(x) && !/\b(photo|image|picture|pic)\s*(credit)?\s*:/i.test(x) && /[a-z]/.test(x) && !/[a-z][A-Z]{2,}/.test(x));
   let out = "";
   for (const sentence of sentences) {
     const next = `${out} ${sentence}`.trim();
@@ -241,9 +242,13 @@ function openingParagraphs(html) {
   if (article) body = article[0];
   const SKIP = /^(also read|read more|read also|subscribe|follow us|click here|download|watch|listen|photo|image|picture|representational|file photo|credit|courtesy|source:|disclaimer|copyright|published|updated|written by|by [A-Z][a-z]+ [A-Z][a-z]+$)/i;
   const paras = [];
-  for (const m of body.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)) {
-    const text = decode(m[1]);
-    if (text.length < 60 || SKIP.test(text) || !/[a-z]{3}/.test(text) || !/[.!?]["')]?$/.test(text)) continue;
+  // Picture captions often sit in ordinary <p> tags: skip any paragraph marked
+  // as a caption/credit/byline, or carrying a "Photo: ..." style credit.
+  const CREDIT = /\b(photo|image|picture|pic|graphic|visual)s?\s*(credit|courtesy)?\s*:|\(photo|\bphoto credit\b|\bfile photo\b|\brepresentational (image|photo|picture)\b/i;
+  for (const m of body.matchAll(/<p\b([^>]*)>([\s\S]*?)<\/p>/gi)) {
+    if (/caption|credit|byline|author|dateline|subtitle|summary|standfirst|tag/i.test(m[1])) continue;
+    const text = decode(m[2]);
+    if (text.length < 60 || SKIP.test(text) || CREDIT.test(text) || !/[a-z]{3}/.test(text) || !/[.!?]["')]?$/.test(text)) continue;
     paras.push(text);
     if (paras.join(" ").length > 900) break;
   }
