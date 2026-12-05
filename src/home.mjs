@@ -189,7 +189,7 @@ export function buildHome(list, brand, siteUrl, socialIcons) {
       <div><div class="kicker">Gurugram Real Estate</div><h1>Latest News</h1></div>
       <p>${esc(desc)}</p>
     </div>
-    ${list.length ? `<ul class="news">${list.slice(0, 100).map((x) => row(x, "")).join("")}</ul>` : `<p class="empty">Fresh Gurugram real estate stories appear here automatically every 2 hours.</p>`}
+    ${list.length ? `<ul class="news">${list.slice(0, 100).map((x) => row(x, "")).join("")}</ul>` : `<p class="empty">The latest Gurugram real estate news will appear here soon.</p>`}
   </div>`;
   return page({ title: `${brand.brandName} · Gurugram Real Estate News`, desc, image: list[0] ? `${site}/${thumb(list[0], "")}` : `${site}/logo.png`, url: `${site}/`, brand, base: "", active: "home", body });
 }
