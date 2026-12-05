@@ -156,7 +156,7 @@ ${url ? `<meta property="og:url" content="${esc(url)}"><link rel="canonical" hre
   <div class="foot">
     <div>
       <a class="foot-logo" href="${base}"><img src="${base}logo.png" alt="${esc(brand.brandName)}"></a>
-      <p>Positive Gurugram real estate news, hand-picked and updated every 2 hours. Personal · Professional · Prompt.</p>
+      <p>Gurugram real estate news and updates from Property Master. Personal · Professional · Prompt.</p>
     </div>
     <div class="follow"><h3>Follow ${esc(brand.brandName)}</h3><div class="soc">${brand._icons || ""}</div></div>
   </div>
@@ -183,7 +183,7 @@ function row(x, base) {
 export function buildHome(list, brand, siteUrl, socialIcons) {
   const site = String(siteUrl || "").replace(/\/$/, "");
   brand._icons = socialIcons;
-  const desc = "Hand-picked positive real estate news from Gurugram: new launches, infrastructure, approvals and growth. Updated every 2 hours by Property Master.";
+  const desc = "Your trusted source for Gurugram real estate: new launches, infrastructure updates, approvals and market trends, brought to you by Property Master.";
   const body = `<div class="wrap">
     <div class="page-head">
       <div><div class="kicker">Gurugram Real Estate</div><h1>Latest News</h1></div>
