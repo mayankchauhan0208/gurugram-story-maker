@@ -283,6 +283,17 @@ export async function restoreFullTitles(stories) {
         const stem = story.title.replace(/(…|\.\.\.)$/, "").trim().toLowerCase().slice(0, 40);
         if (full.length > story.title.length - 2 && full.toLowerCase().startsWith(stem)) story.title = full;
       }
+      // The article's own main photo (what the publisher sets for this story),
+      // not a picture from a related-story box further down the page.
+      if (res.ok) {
+        const meta = (name) => (html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${name}["'][^>]+content=["']([^"']+)["']`, "i")) ||
+          html.match(new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']${name}["']`, "i")) || [])[1];
+        const own = decode(meta("og:image") || meta("twitter:image") || "").replace(/&amp;/g, "&");
+        if (/^https?:\/\//.test(own) && !GENERIC_IMAGE.test(own)) {
+          if (own !== story.image) console.log(`Photo for "${story.title.slice(0, 50)}": article's own photo`);
+          story.image = own;
+        }
+      }
       const lede = res.ok ? excerptOf({ articleText: openingParagraphs(html) }, "") : "";
       if (lede) story.excerpt = lede;
       console.log(`Subheading for "${story.title.slice(0, 50)}": ${lede ? "article page" : `engine text (page ${res.status})`}`);
