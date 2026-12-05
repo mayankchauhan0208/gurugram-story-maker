@@ -43,8 +43,11 @@ function excerptOf(article, fallback = "") {
   let text = String(article.articleText || "")
     .replace(/\b(updated|published|last updated)\s*(on)?\s*:?\s*\d{1,2}\s+\w+\s+\d{4},?\s*\d{1,2}:\d{2}\s*(am|pm)?(\s*ist)?/gi, " ")
     .replace(/\b(subscribe|sign in|log in|follow us|also read|read more|advertisement|share this article)\b/gi, " ")
-    // a caption glued to the first sentence ("Photo: AI ImageAs projects...")
-    .replace(/\b([Pp]hoto|PHOTO|[Ii]mage|IMAGE|[Pp]icture|[Pp]ic)\s*([Cc]redit)?\s*:\s*[^.]*?[a-z](?=[A-Z][a-z])/g, " ")
+    // "Summary of this article" boxes and similar labels glued to text
+    .replace(/\b(summary of this article|key highlights|key takeaways|story highlights|highlights)\s*:?\s*/gi, ". ")
+    // a photo credit glued to its caption ("Photo: AI ImageAs projects reach ... bet.")
+    // -> drop the credit AND the caption sentence that follows it
+    .replace(/\b([Pp]hoto|PHOTO|[Ii]mage|IMAGE|[Pp]icture|[Pp]ic)\s*([Cc]redit)?\s*:\s*[^.]*?[a-z](?=[A-Z][a-z])[^.!?]*[.!?]/g, " ")
     .replace(/\s+/g, " ").trim();
   text = text.replace(ABBR, (m) => m.replace(/\.$/, "․"));
   text = text.replace(/(\d)\.(?=\d)/g, "$1\u2024"); // decimals like 18.4 never end a sentence
@@ -261,7 +264,7 @@ export async function restoreFullTitles(stories) {
   for (const story of stories) {
     if (!/^https?:/.test(story.link || "")) continue;
     try {
-      const res = await fetch(story.link, { signal: AbortSignal.timeout(15000), headers: { "user-agent": UA, "accept-language": "en-IN,en;q=0.9" } });
+      const res = await fetch(story.link, { redirect: "follow", signal: AbortSignal.timeout(20000), headers: { "user-agent": UA, "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", "accept-language": "en-IN,en;q=0.9", "upgrade-insecure-requests": "1" } });
       const html = (await res.text()).slice(0, 800000);
       if (/(…|\.\.\.)$/.test(story.title)) {
         const pick = (re) => (html.match(re) || [])[1];
@@ -272,8 +275,9 @@ export async function restoreFullTitles(stories) {
         const stem = story.title.replace(/(…|\.\.\.)$/, "").trim().toLowerCase().slice(0, 40);
         if (full.length > story.title.length - 2 && full.toLowerCase().startsWith(stem)) story.title = full;
       }
-      const lede = excerptOf({ articleText: openingParagraphs(html) }, "");
+      const lede = res.ok ? excerptOf({ articleText: openingParagraphs(html) }, "") : "";
       if (lede) story.excerpt = lede;
+      console.log(`Subheading for "${story.title.slice(0, 50)}": ${lede ? "article page" : `engine text (page ${res.status})`}`);
     } catch {
       // keep the engine's headline and lines
     }
