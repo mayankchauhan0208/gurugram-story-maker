@@ -1,6 +1,7 @@
-// Property Master news homepage (docs/index.html).
-// Uses relative links only, so it works on the GitHub address today and on
-// propertymaster.org later without any change.
+// Property Master news website: home page (all news stacked in a list) and one
+// article subpage per story. Both share the same header (branding) and footer
+// (social media). Links are relative, so the site works on the GitHub address
+// today and on propertymaster.org later without changes.
 const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 function fmt(date) {
@@ -18,170 +19,209 @@ function ago(date) {
   return days <= 6 ? `${days} day${days === 1 ? "" : "s"} ago` : fmt(date);
 }
 
-function img(x) {
-  return x.hasCard ? `n/${x.slug}/card.jpg` : `n/${x.slug}/story.png`;
-}
+const thumb = (x, base) => `${base}n/${x.slug}/${x.hasCard ? "card.jpg" : "story.png"}`;
+const cleanUrl = (u) => String(u || "").replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
 
-export function buildHome(list, brand, siteUrl, socialIcons) {
-  const c = brand.colors;
-  const today = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
-  const [lead, ...rest] = list;
-  const site = String(siteUrl || "").replace(/\/$/, "");
-  const desc = "Hand-picked positive real estate news from Gurugram: new launches, infrastructure, approvals and growth. Updated every 2 hours by Property Master.";
-  const web = (brand.socials || []).find((s) => s.type === "website");
-
-  const leadHtml = lead ? `
-    <article class="lead">
-      <a class="lead-img" href="n/${esc(lead.slug)}/"><img src="${img(lead)}" alt="" fetchpriority="high"></a>
-      <div class="lead-body">
-        <div class="chip">${esc(lead.label || "GURUGRAM")}</div>
-        <h2><a href="n/${esc(lead.slug)}/">${esc(lead.title)}</a></h2>
-        ${lead.excerpt && lead.excerpt !== lead.title ? `<p class="ex">${esc(lead.excerpt)}</p>` : ""}
-        <div class="meta"><span>News credit: <b>${esc(lead.source || "")}</b></span><span>${esc(ago(lead.madeAt || lead.date))}</span></div>
-        <div class="actions">
-          ${lead.link ? `<a class="btn" href="${esc(lead.link)}" target="_blank" rel="noopener">Read full article <span>→</span></a>` : ""}
-          <a class="btn ghost" href="n/${esc(lead.slug)}/">View story</a>
-        </div>
-      </div>
-    </article>` : `
-    <article class="empty"><p>Fresh Gurugram real estate stories appear here automatically every 2 hours.</p></article>`;
-
-  const cards = rest.slice(0, 30).map((x) => `
-      <a class="card" href="n/${esc(x.slug)}/">
-        <div class="card-img"><img src="${img(x)}" alt="" loading="lazy"></div>
-        <div class="card-body">
-          <div class="chip sm">${esc(x.label || "GURUGRAM")}</div>
-          <h3>${esc(x.title)}</h3>
-          <div class="meta"><span>${esc(x.source || "")}</span><span>${esc(ago(x.madeAt || x.date))}</span></div>
-        </div>
-      </a>`).join("");
-
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(brand.brandName)} · Gurugram Real Estate News</title>
-<meta name="description" content="${esc(desc)}">
-<meta property="og:type" content="website"><meta property="og:site_name" content="${esc(brand.brandName)}">
-<meta property="og:title" content="${esc(brand.brandName)} · Gurugram Real Estate News">
-<meta property="og:description" content="${esc(desc)}">
-${lead ? `<meta property="og:image" content="${esc(site)}/${img(lead)}">` : ""}
-<meta name="theme-color" content="${c.primary}">
-<link rel="icon" href="logo.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
-<style>
+function styles(c) {
+  return `
   :root{--red:${c.primary};--red2:${c.primaryDark};--ink:${c.dark};--muted:${c.muted};--paper:#fbf6ee;--line:#1c21261a}
   *{box-sizing:border-box;margin:0;padding:0}
-  html{scroll-behavior:smooth}
-  body{background:var(--paper);color:var(--ink);font-family:Inter,'Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased}
+  body{background:var(--paper);color:var(--ink);font-family:Inter,'Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh;display:flex;flex-direction:column}
   a{color:inherit;text-decoration:none}
   img{display:block;max-width:100%}
+  .serif{font-family:'Source Serif 4',Georgia,serif}
+  .wrap{width:100%;max-width:1100px;margin:0 auto;padding:0 24px}
+  /* header: branding */
   .bar{height:6px;background:var(--red)}
-  .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
-  /* header */
-  header{border-bottom:1px solid var(--line)}
-  .top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0}
-  .logo img{height:56px}
+  .masthead{background:#fff;border-bottom:1px solid var(--line)}
+  .mast{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0}
+  .logo img{height:58px}
   .edition{text-align:right;font-family:'Source Serif 4',Georgia,serif;font-size:13px;letter-spacing:2.5px;text-transform:uppercase;border-left:3px solid var(--red);padding-left:14px;line-height:1.6}
   .edition b{display:block;color:var(--red);font-weight:600}
-  /* hero */
-  .hero{padding:48px 0 34px;display:grid;grid-template-columns:1.3fr 1fr;gap:40px;align-items:end;border-bottom:1px solid var(--line)}
-  .kicker{font-size:13px;font-weight:800;letter-spacing:4px;color:var(--red);text-transform:uppercase}
-  .hero h1{margin-top:14px;font-size:clamp(36px,5.2vw,64px);line-height:1.02;letter-spacing:-2px;font-weight:900}
-  .hero h1 em{font-style:normal;color:var(--red)}
-  .hero p{font-family:'Source Serif 4',Georgia,serif;font-size:19px;line-height:1.55;color:#3d4449}
-  .pills{margin-top:18px;display:flex;flex-wrap:wrap;gap:8px}
-  .pills span{font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;border:1.5px solid var(--line);padding:7px 12px;border-radius:99px;color:var(--muted);background:#fff8}
-  /* lead story */
-  .section-title{display:flex;align-items:center;gap:14px;margin:40px 0 20px;font-size:13px;font-weight:800;letter-spacing:3px;text-transform:uppercase}
-  .section-title:after{content:"";flex:1;height:1px;background:var(--line)}
-  .lead{display:grid;grid-template-columns:1.25fr 1fr;align-items:center;background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 20px 50px #1c212614}
-  .lead-img img{width:100%;height:auto;object-fit:contain;aspect-ratio:1200/630;transition:transform .6s}
-  .lead-img{overflow:hidden;align-self:stretch;display:flex;align-items:center;background:#1c2126}
-  .lead:hover .lead-img img{transform:scale(1.03)}
-  .lead-body{padding:34px 34px 30px;display:flex;flex-direction:column}
-  .chip{align-self:flex-start;display:inline-block;background:var(--red);color:#fff;font-size:12px;font-weight:800;letter-spacing:2px;padding:7px 12px;border-radius:99px}
-  .chip.sm{font-size:10.5px;padding:5px 10px;background:#e31e2414;color:var(--red)}
-  .lead h2{margin-top:16px;font-size:clamp(24px,2.6vw,32px);line-height:1.15;letter-spacing:-.8px;font-weight:800}
-  .lead h2 a:hover{color:var(--red)}
-  .ex{margin-top:14px;font-family:'Source Serif 4',Georgia,serif;font-size:17px;line-height:1.55;color:#3d4449}
-  .meta{margin-top:auto;padding-top:18px;display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--muted)}
-  .meta b{color:var(--ink)}
-  .actions{margin-top:18px;display:flex;gap:10px;flex-wrap:wrap}
-  .btn{display:inline-flex;align-items:center;gap:8px;background:var(--red);color:#fff;font-weight:800;font-size:15px;padding:13px 22px;border-radius:99px;box-shadow:0 10px 22px #e31e2440;transition:transform .15s,background .15s}
-  .btn:hover{background:var(--red2);transform:translateY(-1px)}
-  .btn.ghost{background:transparent;color:var(--ink);box-shadow:none;border:1.5px solid var(--line)}
-  .btn.ghost:hover{border-color:var(--ink)}
-  .empty{background:#fff;border-radius:24px;padding:60px 30px;text-align:center;font-family:'Source Serif 4',Georgia,serif;font-size:19px;color:var(--muted)}
-  /* grid */
-  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
-  .card{background:#fff;border-radius:18px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 8px 24px #1c21260d;transition:transform .2s,box-shadow .2s}
-  .card:hover{transform:translateY(-3px);box-shadow:0 16px 34px #1c21261a}
-  .card-img img{width:100%;aspect-ratio:1200/630;object-fit:cover}
-  .card-body{padding:18px 18px 16px;display:flex;flex-direction:column;flex:1}
-  .card h3{margin-top:10px;font-size:18px;line-height:1.3;letter-spacing:-.3px;font-weight:700}
-  .note{margin-top:22px;text-align:center;color:var(--muted);font-size:14px}
-  /* follow band */
-  .band{margin:56px 0 0;background:var(--ink);color:#fff;border-radius:24px;padding:34px;display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;position:relative;overflow:hidden}
-  .band:before{content:"";position:absolute;right:-80px;top:-80px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,#e31e2466,transparent 70%)}
-  .band h3{font-size:24px;letter-spacing:-.5px}
-  .band p{margin-top:6px;color:#ffffffb3;font-size:15px}
-  .soc{display:flex;gap:12px;position:relative}
-  .soc a{width:48px;height:48px;border-radius:50%;background:var(--red);display:grid;place-items:center;color:#fff;transition:transform .15s}
-  .soc a:hover{transform:translateY(-2px)}
-  .soc svg{width:24px;height:24px}
-  footer{margin-top:40px;border-top:1px solid var(--line);padding:24px 0 34px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
-  footer a{color:var(--ink);font-weight:600}
   .d-short{display:none}
-  @media (max-width:900px){
-    .hero{grid-template-columns:1fr;gap:18px;padding:34px 0 26px}
-    .lead{grid-template-columns:1fr}
-    .lead-body{padding:24px}
-    .grid{grid-template-columns:1fr 1fr}
+  nav.menu{background:var(--ink)}
+  nav.menu .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+  nav.menu a{color:#ffffffcc;font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;padding:13px 14px;white-space:nowrap;border-bottom:3px solid transparent}
+  nav.menu a:hover,nav.menu a.on{color:#fff;border-bottom-color:var(--red)}
+  main{flex:1}
+  /* page title */
+  .page-head{padding:38px 0 22px;border-bottom:2px solid var(--ink);display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
+  .kicker{font-size:12px;font-weight:800;letter-spacing:4px;color:var(--red);text-transform:uppercase}
+  .page-head h1{margin-top:8px;font-size:clamp(30px,4.4vw,48px);line-height:1.05;letter-spacing:-1.5px;font-weight:900}
+  .page-head p{max-width:420px;font-family:'Source Serif 4',Georgia,serif;font-size:16px;line-height:1.5;color:#3d4449}
+  /* stacked news list */
+  .news{list-style:none}
+  .row{display:grid;grid-template-columns:300px 1fr;gap:28px;padding:28px 0;border-bottom:1px solid var(--line);align-items:center}
+  .row:first-child .row-title{font-size:clamp(22px,2.6vw,30px)}
+  .row-img{border-radius:14px;overflow:hidden;background:#1c2126;box-shadow:0 8px 22px #1c212612}
+  .row-img img{width:100%;aspect-ratio:1200/630;object-fit:cover;transition:transform .5s}
+  .row:hover .row-img img{transform:scale(1.04)}
+  .chip{display:inline-block;background:#e31e2414;color:var(--red);font-size:11px;font-weight:800;letter-spacing:2px;padding:5px 10px;border-radius:99px}
+  .row-title{margin-top:10px;font-size:22px;line-height:1.22;letter-spacing:-.5px;font-weight:800}
+  .row:hover .row-title{color:var(--red)}
+  .row-ex{margin-top:8px;font-family:'Source Serif 4',Georgia,serif;font-size:16px;line-height:1.55;color:#3d4449;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .meta{margin-top:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+  .meta b{color:var(--ink)}
+  .dot{width:4px;height:4px;border-radius:50%;background:#1c212640}
+  .more{margin-left:auto;color:var(--red);font-weight:800}
+  .empty{padding:70px 0;text-align:center;font-family:'Source Serif 4',Georgia,serif;font-size:19px;color:var(--muted)}
+  /* article subpage */
+  .crumbs{padding:22px 0 0;font-size:13px;color:var(--muted)}
+  .crumbs a{color:var(--red);font-weight:700}
+  article.story{max-width:780px;margin:0 auto;padding:18px 0 10px}
+  article.story .chip{background:var(--red);color:#fff}
+  article.story h1{margin-top:14px;font-size:clamp(28px,4.2vw,44px);line-height:1.12;letter-spacing:-1.2px;font-weight:900}
+  .byline{margin-top:16px;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--muted)}
+  .byline b{color:var(--ink)}
+  .hero-img{margin-top:22px;border-radius:18px;overflow:hidden;background:#1c2126}
+  .hero-img img{width:100%;height:auto;max-height:520px;object-fit:contain;margin:0 auto}
+  .lede{margin-top:24px;font-family:'Source Serif 4',Georgia,serif;font-size:20px;line-height:1.65;color:#2b3135}
+  .source-box{margin-top:28px;background:#fff;border-left:5px solid var(--red);border-radius:14px;padding:22px 24px;display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;box-shadow:0 10px 28px #1c21260d}
+  .source-box p{font-size:15px;color:var(--muted);line-height:1.5}
+  .source-box p b{color:var(--ink);display:block;font-size:17px}
+  .btn{display:inline-flex;align-items:center;gap:8px;background:var(--red);color:#fff;font-weight:800;font-size:15px;padding:14px 24px;border-radius:99px;box-shadow:0 10px 22px #e31e2440;transition:background .15s,transform .15s;white-space:nowrap}
+  .btn:hover{background:var(--red2);transform:translateY(-1px)}
+  .share{margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px;font-weight:700;color:var(--muted);letter-spacing:1px;text-transform:uppercase}
+  .share a{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:99px;padding:8px 14px;color:var(--ink);text-transform:none;letter-spacing:0;font-size:14px}
+  .share a:hover{border-color:var(--ink)}
+  .section-title{display:flex;align-items:center;gap:14px;margin:48px 0 4px;font-size:13px;font-weight:800;letter-spacing:3px;text-transform:uppercase}
+  .section-title:after{content:"";flex:1;height:1px;background:var(--line)}
+  /* footer: social media */
+  footer.site{margin-top:60px;background:var(--ink);color:#fff;position:relative;overflow:hidden}
+  footer.site:before{content:"";position:absolute;inset:0 0 auto;height:6px;background:var(--red)}
+  .foot{padding:46px 0 26px;display:grid;grid-template-columns:1.3fr 1fr;gap:30px;align-items:center}
+  .foot-logo{display:inline-block;background:#fff;border-radius:12px;padding:10px 14px}
+  .foot-logo img{height:44px}
+  .foot p{margin-top:14px;color:#ffffffa6;font-size:15px;line-height:1.6;max-width:430px}
+  .follow h3{font-size:13px;letter-spacing:3px;text-transform:uppercase;color:#ffffffa6;margin-bottom:14px}
+  .soc{display:flex;gap:12px;flex-wrap:wrap}
+  .soc a{width:50px;height:50px;border-radius:50%;background:var(--red);display:grid;place-items:center;color:#fff;transition:transform .15s,background .15s}
+  .soc a:hover{transform:translateY(-2px);background:var(--red2)}
+  .soc svg{width:24px;height:24px}
+  .legal{border-top:1px solid #ffffff1f;padding:18px 0 26px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;color:#ffffff8c}
+  .legal a{color:#fff;font-weight:600}
+  @media (max-width:800px){
+    .row{grid-template-columns:132px 1fr;gap:16px;padding:20px 0;align-items:start}
+    .row-img{border-radius:10px}
+    .row-title,.row:first-child .row-title{font-size:17px;margin-top:6px}
+    .row-ex,.more{display:none}
+    .chip{font-size:10px;padding:4px 8px}
+    .meta{font-size:12px;margin-top:8px;flex-direction:column;align-items:flex-start;gap:2px}
+    .meta .dot{display:none}
+    .foot{grid-template-columns:1fr}
   }
-  @media (max-width:600px){
+  @media (max-width:560px){
     .wrap{padding:0 16px}
     .logo img{height:44px}
     .edition{font-size:10.5px;letter-spacing:1.5px;padding-left:10px}
     .d-long{display:none}.d-short{display:inline}
-    .grid{grid-template-columns:1fr}
-    .band{padding:26px}
-    .meta{flex-direction:column;gap:4px}
-  }
-</style></head>
+    .row{grid-template-columns:110px 1fr}
+    .lede{font-size:18px}
+    .source-box{padding:18px}
+    .btn{width:100%;justify-content:center}
+  }`;
+}
+
+function page({ title, desc, image, url, brand, base, active, body, type = "website" }) {
+  const today = new Date();
+  const long = today.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
+  const web = (brand.socials || []).find((s) => s.type === "website");
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(desc)}">
+<meta property="og:type" content="${type}"><meta property="og:site_name" content="${esc(brand.brandName)} · Gurugram Real Estate News">
+<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
+${image ? `<meta property="og:image" content="${esc(image)}"><meta name="twitter:card" content="summary_large_image">` : ""}
+${url ? `<meta property="og:url" content="${esc(url)}"><link rel="canonical" href="${esc(url)}">` : ""}
+<meta name="theme-color" content="${brand.colors.primary}">
+<link rel="icon" href="${base}logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>${styles(brand.colors)}</style></head>
 <body>
-<div class="bar"></div>
-<header><div class="wrap top">
-  <a class="logo" href="./"><img src="logo.png" alt="${esc(brand.brandName)}"></a>
-  <div class="edition"><b>Gurugram Edition</b><span class="d-long">${esc(today)}</span><span class="d-short">${esc(fmt(new Date()))}</span></div>
-</div></header>
-
-<main class="wrap">
-  <section class="hero">
+<header>
+  <div class="bar"></div>
+  <div class="masthead"><div class="wrap mast">
+    <a class="logo" href="${base}"><img src="${base}logo.png" alt="${esc(brand.brandName)}"></a>
+    <div class="edition"><b>Gurugram Edition</b><span class="d-long">${esc(long)}</span><span class="d-short">${esc(fmt(today))}</span></div>
+  </div></div>
+  <nav class="menu"><div class="wrap">
+    <a href="${base}" class="${active === "home" ? "on" : ""}">Latest News</a>
+    ${web ? `<a href="${esc(web.url)}" target="_blank" rel="noopener">Properties</a>` : ""}
+    <a href="#follow">Follow Us</a>
+  </div></nav>
+</header>
+<main>${body}</main>
+<footer class="site" id="follow"><div class="wrap">
+  <div class="foot">
     <div>
-      <div class="kicker">Gurugram Real Estate News</div>
-      <h1>The good news from <em>Gurugram's</em> property market.</h1>
+      <a class="foot-logo" href="${base}"><img src="${base}logo.png" alt="${esc(brand.brandName)}"></a>
+      <p>Positive Gurugram real estate news, hand-picked and updated every 2 hours. Personal · Professional · Prompt.</p>
     </div>
-    <div>
-      <p>${esc(desc)}</p>
-      <div class="pills"><span>New launches</span><span>Infrastructure</span><span>Approvals</span><span>Price growth</span></div>
-    </div>
-  </section>
-
-  <div class="section-title">Latest</div>
-  ${leadHtml}
-
-  ${rest.length ? `<div class="section-title">More stories</div><div class="grid">${cards}</div>` : ""}
-  <p class="note">New stories are added automatically every 2 hours. Every headline links to its original publisher.</p>
-
-  <section class="band">
-    <div><h3>Follow ${esc(brand.brandName)}</h3><p>Personal · Professional · Prompt. Gurugram property updates, every day.</p></div>
-    <div class="soc">${socialIcons}</div>
-  </section>
-
-  <footer>
-    <span>© ${new Date().getFullYear()} ${esc(brand.brandName)} Pvt Ltd</span>
-    <span>News belongs to the credited publishers.${web ? ` · <a href="${esc(web.url)}" target="_blank" rel="noopener">${esc(String(web.url).replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))}</a>` : ""}</span>
-  </footer>
-</main>
+    <div class="follow"><h3>Follow ${esc(brand.brandName)}</h3><div class="soc">${brand._icons || ""}</div></div>
+  </div>
+  <div class="legal">
+    <span>© ${today.getFullYear()} ${esc(brand.brandName)} Pvt Ltd</span>
+    <span>All news belongs to the credited publishers.${web ? ` · <a href="${esc(web.url)}" target="_blank" rel="noopener">${esc(cleanUrl(web.url))}</a>` : ""}</span>
+  </div>
+</div></footer>
 </body></html>`;
+}
+
+function row(x, base) {
+  return `<li><a class="row" href="${base}n/${esc(x.slug)}/">
+    <div class="row-img"><img src="${thumb(x, base)}" alt="" loading="lazy"></div>
+    <div>
+      <span class="chip">${esc(x.label || "GURUGRAM")}</span>
+      <h2 class="row-title">${esc(x.title)}</h2>
+      ${x.excerpt ? `<p class="row-ex">${esc(x.excerpt)}</p>` : ""}
+      <div class="meta"><span>News credit: <b>${esc(x.source || "")}</b></span><span class="dot"></span><span>${esc(ago(x.madeAt || x.date))}</span><span class="more">Read more →</span></div>
+    </div>
+  </a></li>`;
+}
+
+export function buildHome(list, brand, siteUrl, socialIcons) {
+  const site = String(siteUrl || "").replace(/\/$/, "");
+  brand._icons = socialIcons;
+  const desc = "Hand-picked positive real estate news from Gurugram: new launches, infrastructure, approvals and growth. Updated every 2 hours by Property Master.";
+  const body = `<div class="wrap">
+    <div class="page-head">
+      <div><div class="kicker">Gurugram Real Estate</div><h1>Latest News</h1></div>
+      <p>${esc(desc)}</p>
+    </div>
+    ${list.length ? `<ul class="news">${list.slice(0, 100).map((x) => row(x, "")).join("")}</ul>` : `<p class="empty">Fresh Gurugram real estate stories appear here automatically every 2 hours.</p>`}
+  </div>`;
+  return page({ title: `${brand.brandName} · Gurugram Real Estate News`, desc, image: list[0] ? `${site}/${thumb(list[0], "")}` : `${site}/logo.png`, url: `${site}/`, brand, base: "", active: "home", body });
+}
+
+export function buildArticle(x, list, brand, siteUrl, socialIcons) {
+  const site = String(siteUrl || "").replace(/\/$/, "");
+  brand._icons = socialIcons;
+  const base = "../../";
+  const url = `${site}/n/${x.slug}/`;
+  const fallback = x.hasCard ? "card.jpg" : "story.png";
+  const photo = /^https?:/.test(x.photo || "") ? x.photo : fallback;
+  const wa = `https://wa.me/?text=${encodeURIComponent(`${x.title}\n${url}`)}`;
+  const others = list.filter((o) => o.slug !== x.slug).slice(0, 5);
+  const body = `<div class="wrap">
+    <div class="crumbs"><a href="${base}">Latest News</a> / ${esc(x.label || "Gurugram")}</div>
+    <article class="story">
+      <span class="chip">${esc(x.label || "GURUGRAM")}</span>
+      <h1>${esc(x.title)}</h1>
+      <div class="byline"><span>News credit: <b>${esc(x.source || "original source")}</b></span>${fmt(x.date) ? `<span class="dot"></span><span>${esc(fmt(x.date))}</span>` : ""}</div>
+      <div class="hero-img"><img src="${esc(photo)}" alt="" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='${fallback}'"></div>
+      ${x.excerpt ? `<p class="lede">${esc(x.excerpt)}</p>` : ""}
+      <div class="source-box">
+        <p>This story was first published by<b>${esc(x.source || "the original publisher")}</b></p>
+        ${x.link ? `<a class="btn" href="${esc(x.link)}" target="_blank" rel="noopener">Read full article →</a>` : ""}
+      </div>
+      <div class="share">Share
+        <a href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>
+        <a href="#" onclick="navigator.clipboard&&navigator.clipboard.writeText(location.href);this.textContent='Link copied';return false">Copy link</a>
+      </div>
+    </article>
+    ${others.length ? `<div class="section-title">More Gurugram news</div><ul class="news">${others.map((o) => row(o, base)).join("")}</ul>` : ""}
+  </div>`;
+  return page({ title: `${x.title} · ${brand.brandName}`, desc: x.excerpt || x.title, image: `${url}${fallback}`, url, brand, base, active: "", body, type: "article" });
 }

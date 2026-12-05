@@ -3,7 +3,7 @@
 //   docs/n/<id>/index.html     one page per story (photo, headline, a few lines,
 //                               news credit, "Read the full article", socials)
 //   docs/news.json              list used to build the home page
-import { buildHome } from "./home.mjs";
+import { buildHome, buildArticle } from "./home.mjs";
 import fs from "node:fs/promises";
 import path from "node:path";
 
@@ -72,7 +72,7 @@ function css(c) {
   .more{display:block;margin-top:22px;text-align:center;color:${c.muted};font-size:14px}`;
 }
 
-function socials(brand) {
+export function socials(brand) {
   return (brand.socials || []).filter((s) => s.url)
     .map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener" aria-label="${NAMES[s.type] || s.type}" title="${NAMES[s.type] || s.type}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[s.type] || ICONS.website}</svg></a>`).join("");
 }
@@ -120,18 +120,6 @@ export async function publishStories(stories, files, brand, siteUrl) {
     const preview = hasCard ? `${url}card.jpg` : `${url}story.png`;
     const photo = /^https?:/.test(story.image || "") ? story.image : "";
     const desc = String(story.excerpt || story.description || story.title).replace(/^Photo:\s*[^A-Z]*?Image\s*/i, "");
-    const html = `${head(story.title, desc, preview, url, brand)}<body><div class="wrap">
-      ${headerHtml(siteUrl)}
-      ${photo ? `<div class="photo"><img src="${esc(photo)}" alt="" referrerpolicy="no-referrer" onerror="this.src='story.png'"></div>` : `<div class="photo"><img src="story.png" alt=""></div>`}
-      <div class="label">${esc(story.label || "GURUGRAM REAL ESTATE")}</div>
-      <h1>${esc(story.title)}</h1>
-      ${desc && desc !== story.title ? `<p class="ex">${esc(desc)}</p>` : ""}
-      <p class="credit">News credit: <b>${esc(story.source || "original source")}</b>${fmt(story.date) ? ` · ${esc(fmt(story.date))}` : ""}</p>
-      <a class="btn" href="${esc(story.link)}" target="_blank" rel="noopener">Read the full article →</a>
-      <div class="follow"><div class="soc">${socials(brand)}</div></div>
-      <a class="more" href="${esc(siteUrl)}/">More Gurugram real estate news</a>
-    </div></body></html>`;
-    await fs.writeFile(path.join(dir, "index.html"), html);
 
     // /go/<id>/ : link-preview card for captions; taps go straight to the article
     const goDir = path.join(docs, "go", slug);
@@ -151,17 +139,28 @@ export async function publishStories(stories, files, brand, siteUrl) {
   <style>body{font-family:Arial,sans-serif;background:#fbf6ee;color:#1c2126;text-align:center;padding:60px 20px;border-top:6px solid #e31e24}a{color:#e31e24;font-weight:700}</style>
   </head><body><p>Opening the full article…</p><p><a href="${esc(story.link)}">Tap here if it doesn't open</a></p></body></html>`);
     list = list.filter((x) => x.slug !== slug);
-    list.unshift({ slug, title: story.title, source: story.source, date: story.date, label: story.label, excerpt: desc && desc !== story.title ? String(desc).slice(0, 320) : "", link: story.link, hasCard: Boolean(hasCard), madeAt: new Date().toISOString() });
+    list.unshift({ slug, title: story.title, source: story.source, date: story.date, label: story.label, excerpt: desc && desc !== story.title ? String(desc).slice(0, 320) : "", link: story.link, photo, hasCard: Boolean(hasCard), madeAt: new Date().toISOString() });
   }
   list = list.slice(0, 300);
   await fs.writeFile(path.join(docs, "news.json"), JSON.stringify(list, null, 2));
 
-  await fs.writeFile(path.join(docs, "index.html"), buildHome(list, brand, siteUrl, socials(brand)));
+  await writePages(list, brand, siteUrl);
   console.log(`Published ${stories.length} story page(s) to the news website.`);
 }
 
-// Rebuild only the home page from docs/news.json (used for design changes).
+// Write the home page and every article subpage from the news list.
+async function writePages(list, brand, siteUrl) {
+  const icons = socials(brand);
+  await fs.writeFile(path.join(docs, "index.html"), buildHome(list, brand, siteUrl, icons));
+  for (const x of list) {
+    const dir = path.join(docs, "n", x.slug);
+    if (!(await fs.access(dir).then(() => true).catch(() => false))) continue;
+    await fs.writeFile(path.join(dir, "index.html"), buildArticle(x, list, brand, siteUrl, icons));
+  }
+}
+
+// Rebuild the whole website from docs/news.json (used for design changes).
 export async function rebuildHome(brand, siteUrl) {
   const list = JSON.parse(await fs.readFile(path.join(docs, "news.json"), "utf8"));
-  await fs.writeFile(path.join(docs, "index.html"), buildHome(list, brand, siteUrl, socials(brand)));
+  await writePages(list, brand, siteUrl);
 }
