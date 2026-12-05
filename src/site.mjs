@@ -141,7 +141,7 @@ export async function publishStories(stories, files, brand, siteUrl) {
   <style>body{font-family:Arial,sans-serif;background:#fbf6ee;color:#1c2126;text-align:center;padding:60px 20px;border-top:6px solid #e31e24}a{color:#e31e24;font-weight:700}</style>
   </head><body><p>Opening the full article…</p><p><a href="${esc(story.link)}">Tap here if it doesn't open</a></p></body></html>`);
     list = list.filter((x) => x.slug !== slug);
-    list.unshift({ slug, title: story.title, source: story.source, date: story.date, label: story.label, excerpt: desc && desc !== story.title ? String(desc).slice(0, 320) : "", link: story.link, photo, hasPhoto: Boolean(hasPhoto), hasCard: Boolean(hasCard), madeAt: new Date().toISOString() });
+    list.unshift({ slug, title: story.title, source: story.source, date: story.date, label: story.label, excerpt: desc && desc !== story.title ? String(desc).slice(0, 600) : "", link: story.link, photo, hasPhoto: Boolean(hasPhoto), hasCard: Boolean(hasCard), madeAt: new Date().toISOString() });
   }
   list = list.slice(0, 300);
   await fs.writeFile(path.join(docs, "news.json"), JSON.stringify(list, null, 2));
