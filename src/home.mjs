@@ -22,7 +22,11 @@ function ago(date) {
 // Thumbnail = the article's own photo (no custom card): the saved copy if we
 // have one, else the publisher's photo address, else the story image.
 const fallbackImg = (x, base) => `${base}n/${x.slug}/${x.hasCard ? "card.jpg" : "story.png"}`;
-const thumb = (x, base) => x.hasPhoto ? `${base}n/${x.slug}/photo.jpg` : /^https?:/.test(x.photo || "") ? x.photo : fallbackImg(x, base);
+// The publisher's live photo comes first, so the site always shows the same
+// picture as the article even if the publisher changes it later. Our saved
+// (upscaled) copy is used if the publisher's photo is small-only or fails.
+const savedImg = (x, base) => x.hasPhoto ? `${base}n/${x.slug}/photo.jpg` : fallbackImg(x, base);
+const thumb = (x, base) => /^https?:/.test(x.photo || "") && !x.upscaled ? x.photo : savedImg(x, base);
 const cleanUrl = (u) => String(u || "").replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
 
 function styles(c) {
@@ -174,7 +178,7 @@ ${url ? `<meta property="og:url" content="${esc(url)}"><link rel="canonical" hre
 
 function row(x, base) {
   return `<li><a class="row" href="${base}n/${esc(x.slug)}/">
-    <div class="row-img"><img src="${esc(thumb(x, base))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='${fallbackImg(x, base)}'"></div>
+    <div class="row-img"><img src="${esc(thumb(x, base))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='${savedImg(x, base)}'"></div>
     <div>
       <span class="chip">${esc(x.label || "GURUGRAM")}</span>
       <h2 class="row-title">${esc(x.title)}</h2>
@@ -204,7 +208,8 @@ export function buildArticle(x, list, brand, siteUrl, socialIcons) {
   const base = "../../";
   const url = `${site}/n/${x.slug}/`;
   const fallback = x.hasCard ? "card.jpg" : "story.png";
-  const photo = x.hasPhoto ? "photo.jpg" : /^https?:/.test(x.photo || "") ? x.photo : fallback;
+  const saved = x.hasPhoto ? "photo.jpg" : fallback;
+  const photo = /^https?:/.test(x.photo || "") && !x.upscaled ? x.photo : saved;
   const wa = `https://wa.me/?text=${encodeURIComponent(`${x.title}\n${url}`)}`;
   const others = list.filter((o) => o.slug !== x.slug).slice(0, 5);
   const body = `<div class="wrap">
@@ -213,7 +218,7 @@ export function buildArticle(x, list, brand, siteUrl, socialIcons) {
       <span class="chip">${esc(x.label || "GURUGRAM")}</span>
       <h1>${esc(x.title)}</h1>
       <div class="byline"><span>News credit: <b>${esc(x.source || "original source")}</b></span>${fmt(x.date) ? `<span class="dot"></span><span>${esc(fmt(x.date))}</span>` : ""}</div>
-      <div class="hero-img"><img src="${esc(photo)}" alt="" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='${fallback}'"></div>
+      <div class="hero-img"><img src="${esc(photo)}" alt="" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='${saved}'"></div>
       ${x.excerpt ? `<p class="lede">${esc(x.excerpt)}</p>` : ""}
       <div class="source-box">
         <p>This story was first published by<b>${esc(x.source || "the original publisher")}</b></p>

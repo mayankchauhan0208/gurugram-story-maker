@@ -119,6 +119,7 @@ export async function publishStories(stories, files, brand, siteUrl) {
     if (hasCard) await fs.copyFile(card, path.join(dir, "card.jpg"));
     const photoFile = files[i] ? files[i].replace(/\.png$/, "-photo.jpg") : "";
     const hasPhoto = photoFile && (await fs.copyFile(photoFile, path.join(dir, "photo.jpg")).then(() => true).catch(() => false));
+    const upscaled = Boolean(photoFile) && (await fs.access(`${photoFile}.upscaled`).then(() => true).catch(() => false));
     const preview = hasCard ? `${url}card.jpg` : `${url}story.png`;
     const photo = /^https?:/.test(story.image || "") ? story.image : "";
     const desc = String(story.excerpt || story.description || story.title).replace(/^Photo:\s*[^A-Z]*?Image\s*/i, "");
@@ -141,7 +142,7 @@ export async function publishStories(stories, files, brand, siteUrl) {
   <style>body{font-family:Arial,sans-serif;background:#fbf6ee;color:#1c2126;text-align:center;padding:60px 20px;border-top:6px solid #e31e24}a{color:#e31e24;font-weight:700}</style>
   </head><body><p>Opening the full article…</p><p><a href="${esc(story.link)}">Tap here if it doesn't open</a></p></body></html>`);
     list = list.filter((x) => x.slug !== slug);
-    list.unshift({ slug, title: story.title, source: story.source, date: story.date, label: story.label, excerpt: desc && desc !== story.title ? String(desc).slice(0, 600) : "", link: story.link, photo, hasPhoto: Boolean(hasPhoto), hasCard: Boolean(hasCard), madeAt: new Date().toISOString() });
+    list.unshift({ slug, title: story.title, source: story.source, date: story.date, label: story.label, excerpt: desc && desc !== story.title ? String(desc).slice(0, 600) : "", link: story.link, photo, hasPhoto: Boolean(hasPhoto), upscaled, hasCard: Boolean(hasCard), madeAt: new Date().toISOString() });
   }
   list = list.slice(0, 300);
   await fs.writeFile(path.join(docs, "news.json"), JSON.stringify(list, null, 2));

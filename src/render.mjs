@@ -130,6 +130,7 @@ async function enhancePhoto(dataUrl, file) {
     if ((meta.width || 0) < 1080) {
       img = img.resize({ width: 1080, kernel: "lanczos3", withoutEnlargement: false }).sharpen({ sigma: 0.8 });
       console.log(`  photo upscaled ${meta.width}x${meta.height} -> 1080 wide`);
+      if (file) await fs.writeFile(`${file}.upscaled`, "1");
     } else if (meta.width > 1600) {
       img = img.resize({ width: 1600, kernel: "lanczos3" });
     }
