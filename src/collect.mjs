@@ -128,7 +128,70 @@ export async function collectStories() {
   });
 
   console.log(`Fetched all sources in ${Math.round((Date.now() - startedAt) / 1000)}s.`);
-  return filterArticles(fetched.flat(), { cityCode, range, maxStories, minScore, madeIds, madeTitles, made });
+  const all = fetched.flat();
+  await rescueUnreadArticles(all, { cityCode, range });
+  return filterArticles(all, { cityCode, range, maxStories, minScore, madeIds, madeTitles, made });
+}
+
+// The engine rejects any article whose page it could not read (under 200
+// characters of text), whatever the news is. Some sites (e.g. Times of India)
+// send almost nothing readable to GitHub's servers. For Gurugram articles that
+// failed ONLY to load, read the page again (TOI: its AMP version) and hand the
+// text back to the engine, which then applies its normal filters to it.
+function altUrls(url) {
+  const out = [];
+  const toi = url.match(/^(https?:\/\/(?:www\.)?timesofindia\.indiatimes\.com\/.*)\/articleshow\/(\d+)\.cms/i);
+  if (toi) out.push(`${toi[1]}/amp_articleshow/${toi[2]}.cms`);
+  out.push(url);
+  return out;
+}
+
+function readableText(html) {
+  const cleaned = html
+    .replace(/<(script|style|noscript|figure|figcaption|aside|nav|header|footer|form|button|svg|iframe|amp-sidebar|amp-ad)\b[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<!--[\s\S]*?-->/g, " ");
+  const paras = [...cleaned.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)].map((m) => decode(m[1])).filter((t) => t.length >= 40);
+  let text = paras.join(" ");
+  if (text.length < 200) {
+    const block = cleaned.match(/<(article|main)\b[\s\S]*?<\/\1>/i);
+    text = decode(block ? block[0] : "");
+  }
+  return text.replace(/\s+/g, " ").trim();
+}
+
+async function rescueUnreadArticles(articles, { cityCode, range }) {
+  const targets = [];
+  for (const article of articles) {
+    if (targets.length >= 30) break;
+    const unread = engine.expandCityArticles(article).some((c) => c.cityCode === cityCode &&
+      engine.isWithinBackfillDateRange(c, range) &&
+      engine.getRejectionReasons(c, new Set()).some((r) => /EXTRACTION_FAILED|FULL_ARTICLE_UNAVAILABLE/.test(r)));
+    if (unread && /^https?:/.test(article.newsLink || "")) targets.push(article);
+  }
+  if (!targets.length) return;
+  let rescued = 0;
+  await pool(targets, 4, async (article) => {
+    for (const url of altUrls(article.newsLink)) {
+      try {
+        const res = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(20000), headers: { "user-agent": UA, accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8", "accept-language": "en-IN,en;q=0.9" } });
+        if (!res.ok) continue;
+        const text = readableText(await res.text());
+        if (text.length >= 200) {
+          article.articleText = `${article.title}. ${text}`.slice(0, 12000);
+          article.fullArticleRead = true;
+          article.articleReadAttempted = true;
+          article.articleReadError = "";
+          rescued += 1;
+          console.log(`  re-read OK (${url.includes("amp_articleshow") ? "AMP page" : "article page"}): ${String(article.title).slice(0, 80)}`);
+          return;
+        }
+      } catch {
+        // try the next address
+      }
+    }
+    console.log(`  re-read failed: ${String(article.title).slice(0, 80)} (${article.newsLink.slice(0, 100)})`);
+  });
+  console.log(`Re-read ${rescued}/${targets.length} Gurugram article(s) the engine could not load.`);
 }
 
 function filterArticles(articles, { cityCode, range, maxStories, minScore, madeIds, madeTitles, made }) {
