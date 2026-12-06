@@ -59,6 +59,7 @@ function styles(c) {
   .page-head p{max-width:420px;font-family:'Source Serif 4',Georgia,serif;font-size:16px;line-height:1.5;color:#3d4449}
   /* stacked news list */
   .news{list-style:none}
+  .day{margin-top:30px;padding:8px 0;font-size:12px;font-weight:800;letter-spacing:3px;text-transform:uppercase;color:var(--red);border-bottom:2px solid var(--ink)}
   .row{display:grid;grid-template-columns:300px 1fr;gap:28px;padding:28px 0;border-bottom:1px solid var(--line);align-items:center}
   .row:first-child .row-title{font-size:clamp(22px,2.6vw,30px)}
   .row-img{border-radius:14px;overflow:hidden;background:#1c2126;box-shadow:0 8px 22px #1c212612}
@@ -183,9 +184,23 @@ function row(x, base) {
       <span class="chip">${esc(x.label || "GURUGRAM")}</span>
       <h2 class="row-title">${esc(x.title)}</h2>
       ${x.excerpt ? `<p class="row-ex">${esc(x.excerpt)}</p>` : ""}
-      <div class="meta"><span>News credit: <b>${esc(x.source || "")}</b></span><span class="dot"></span><span>${esc(ago(x.madeAt || x.date))}</span><span class="more">Read more →</span></div>
+      <div class="meta"><span>News credit: <b>${esc(x.source || "")}</b></span><span class="dot"></span><span>${esc(fmt(x.date || x.madeAt))}</span><span class="more">Read more →</span></div>
     </div>
   </a></li>`;
+}
+
+// Newest news first (by the article's own date), grouped under a date heading.
+const newsTime = (x) => { const t = new Date(x.date || x.madeAt || 0).getTime(); return Number.isNaN(t) ? 0 : t; };
+const byDate = (list) => [...list].sort((a, b) => newsTime(b) - newsTime(a));
+const dayLabel = (x) => new Date(newsTime(x)).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
+function dateGroups(list, base) {
+  const groups = [];
+  for (const x of list) {
+    const day = dayLabel(x);
+    if (!groups.length || groups[groups.length - 1].day !== day) groups.push({ day, items: [] });
+    groups[groups.length - 1].items.push(x);
+  }
+  return groups.map((g) => `<div class="day">${esc(g.day)}</div><ul class="news">${g.items.map((x) => row(x, base)).join("")}</ul>`).join("");
 }
 
 export function buildHome(list, brand, siteUrl, socialIcons) {
@@ -197,7 +212,7 @@ export function buildHome(list, brand, siteUrl, socialIcons) {
       <div><div class="kicker">Gurugram Real Estate</div><h1>Latest News</h1></div>
       <p>${esc(desc)}</p>
     </div>
-    ${list.length ? `<ul class="news">${list.slice(0, 100).map((x) => row(x, "")).join("")}</ul>` : ""}
+    ${byDate(list).slice(0, 100).length ? dateGroups(byDate(list).slice(0, 100), "") : ""}
   </div>`;
   return page({ title: `${brand.brandName} · Gurugram Real Estate News`, desc, image: list[0] ? (/^https?:/.test(thumb(list[0], "")) ? thumb(list[0], "") : `${site}/${thumb(list[0], "")}`) : `${site}/logo.png`, url: `${site}/`, brand, base: "", active: "home", body });
 }
@@ -211,7 +226,7 @@ export function buildArticle(x, list, brand, siteUrl, socialIcons) {
   const saved = x.hasPhoto ? "photo.jpg" : fallback;
   const photo = /^https?:/.test(x.photo || "") && !x.upscaled ? x.photo : saved;
   const wa = `https://wa.me/?text=${encodeURIComponent(`${x.title}\n${url}`)}`;
-  const others = list.filter((o) => o.slug !== x.slug).slice(0, 5);
+  const others = byDate(list).filter((o) => o.slug !== x.slug).slice(0, 5);
   const body = `<div class="wrap">
     <div class="crumbs"><a href="${base}">Latest News</a> / ${esc(x.label || "Gurugram")}</div>
     <article class="story">
