@@ -168,7 +168,9 @@ function filterArticles(articles, { cityCode, range, maxStories, minScore, madeI
       const softPositive = softOnly && isStoryWorthy(engine.toApiPayload(cityArticle), Math.max(3, minScore)).ok;
       if (reasons.length && !softPositive) {
         report.engineRejected += 1;
-        report.rejected.push({ title: cityArticle.title, reasons });
+        const readError = reasons.some((r) => /EXTRACTION_FAILED/.test(r)) && cityArticle.articleReadError
+          ? [`read error: ${String(cityArticle.articleReadError.message || cityArticle.articleReadError).slice(0, 140)} (${String(cityArticle.newsLink || cityArticle.link || cityArticle.url || "").slice(0, 120)})`] : [];
+        report.rejected.push({ title: cityArticle.title, reasons: [...readError, ...reasons] });
         continue;
       }
 
