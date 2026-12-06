@@ -269,11 +269,16 @@ function filterArticles(articles, { cityCode, range, maxStories, minScore, madeI
 
   // An image URL shared by several articles, or already used in an earlier
   // story, is the publisher's generic picture: make those stories photo-free.
-  const imageCount = new Map();
+  // Count DIFFERENT articles per image: the same article arriving through two
+  // feeds (e.g. two ET feeds) must not make its own photo look "shared".
+  const imageArticles = new Map();
   for (const article of articles) {
     const url = article.thumbnailImage;
-    if (url) imageCount.set(url, (imageCount.get(url) || 0) + 1);
+    if (!url) continue;
+    if (!imageArticles.has(url)) imageArticles.set(url, new Set());
+    imageArticles.get(url).add(normTitle(article.title));
   }
+  const imageCount = new Map([...imageArticles].map(([url, titles]) => [url, titles.size]));
   const usedImages = new Set(process.env.RESEND === "true" ? [] : made.images || []);
   for (const story of stories) {
     if (story.image && ((imageCount.get(story.image) || 0) > 1 || usedImages.has(story.image))) story.image = "";
