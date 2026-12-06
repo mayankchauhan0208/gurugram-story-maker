@@ -37,6 +37,8 @@ async function readMade() {
 // Picture captions/credits, bylines and site furniture are removed, and
 // abbreviations like "Rs.", "sq. ft." or "Pvt. Ltd." never end a sentence.
 const ABBR = /\b(rs|sq|ft|no|nos|dr|mr|mrs|ms|st|sr|jr|ltd|pvt|co|inc|govt|dept|sec|approx|est|vs|etc|mt|km|cr|lakh|bn|mn|u\.s|i\.e|e\.g)\.(?=\s*[a-z0-9(])/gi;
+// Page furniture that must never appear in a subheading.
+const FURNITURE = /font size|last updated|updated:|follow us|abcsmall|abcmedium|abclarge|\bsave\s*print\b|synopsis|read more|share this|listen to this|min read|et bureau|bureau\b|written by|edited by/i;
 const CAPTION = /^(photo|image|picture|pic|representational|representative|file photo|credit|courtesy|source|graphic|video|watch|listen)\b/i;
 
 function excerptOf(article, fallback = "") {
@@ -54,7 +56,7 @@ function excerptOf(article, fallback = "") {
   const JUNK = /(updated on|published on|subscribe|copyright|all rights reserved|click here|whatsapp channel|google news|\bby\s+[A-Z][a-z]+\s+[A-Z][a-z]+\s*$|terms of (service|use)|privacy policy|cookie|do not sell|personal information|by continuing|opt out|you agree|consent|sign up|log ?in|download the app|newsletter|advertisement)/i;
   const sentences = (text.match(/[^.!?]+[.!?]+(?=\s|$)/g) || [])
     .map((x) => x.trim().replace(/․/g, "."))
-    .filter((x) => x.length > 25 && !JUNK.test(x) && !CAPTION.test(x) && !/\b(photo|image|picture|pic)\s*(credit)?\s*:/i.test(x) && /[a-z]/.test(x) && !/[a-z][A-Z]{2,}/.test(x));
+    .filter((x) => x.length > 25 && !JUNK.test(x) && !FURNITURE.test(x) && (x.match(/[a-z][A-Z][a-z]/g) || []).length < 2 && !CAPTION.test(x) && !/\b(photo|image|picture|pic)\s*(credit)?\s*:/i.test(x) && /[a-z]/.test(x) && !/[a-z][A-Z]{2,}/.test(x));
   // 2-3 whole sentences: aim for ~200+ characters, allow up to ~380 so a short
   // opening line can still take the (longer) sentence after it.
   const headline = String(article.title || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -143,7 +145,12 @@ export async function collectStories() {
 function altUrls(url) {
   const out = [];
   const toi = url.match(/^(https?:\/\/(?:www\.)?timesofindia\.indiatimes\.com\/.*)\/articleshow\/(\d+)\.cms/i);
-  if (toi) out.push(`${toi[1]}/amp_articleshow/${toi[2]}.cms`);
+  if (toi) {
+    const amp = `${toi[1]}/amp_articleshow/${toi[2]}.cms`;
+    out.push(amp);
+    // Google's AMP cache keeps a copy of every TOI AMP page
+    out.push(`https://timesofindia-indiatimes-com.cdn.ampproject.org/c/s/${amp.replace(/^https?:\/\//, "")}`);
+  }
   out.push(url);
   return out;
 }
@@ -173,8 +180,8 @@ async function rescueUnreadArticles(articles, { cityCode, range }) {
   }
   if (!targets.length) return;
   let rescued = 0;
-  await pool(targets, 4, async (article) => {
-    for (const url of altUrls(article.newsLink)) {
+  await pool(targets, 3, async (article) => {
+    for (const url of altUrls(article.newsLink).flatMap((u) => [u, u])) { // each address tried twice
       try {
         const res = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(20000), headers: { "user-agent": UA, accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8", "accept-language": "en-IN,en;q=0.9" } });
         if (!res.ok) continue;
@@ -185,12 +192,13 @@ async function rescueUnreadArticles(articles, { cityCode, range }) {
           article.articleReadAttempted = true;
           article.articleReadError = "";
           rescued += 1;
-          console.log(`  re-read OK (${url.includes("amp_articleshow") ? "AMP page" : "article page"}): ${String(article.title).slice(0, 80)}`);
+          console.log(`  re-read OK (${url.includes("ampproject") ? "AMP cache" : url.includes("amp_articleshow") ? "AMP page" : "article page"}): ${String(article.title).slice(0, 80)}`);
           return;
         }
       } catch {
-        // try the next address
+        // try again / next address
       }
+      await new Promise((r) => setTimeout(r, 1500));
     }
     console.log(`  re-read failed: ${String(article.title).slice(0, 80)} (${article.newsLink.slice(0, 100)})`);
   });
@@ -383,7 +391,22 @@ export async function restoreFullTitles(stories) {
           if (lede) break;
         }
       }
+      if (!lede && res.ok) {
+        // The publisher's own one-line summary (description tag) - clean text,
+        // used when the page has no readable paragraphs (e.g. ET).
+        const metaOf = (name) => decode((html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${name}["'][^>]+content=["']([^"']+)["']`, "i")) ||
+          html.match(new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']${name}["']`, "i")) || [])[1] || "");
+        const summary = metaOf("og:description") || metaOf("description") || metaOf("twitter:description");
+        if (summary.length >= 60 && !FURNITURE.test(summary) && normTitle(summary) !== normTitle(story.title)) {
+          lede = summary.replace(/\s+/g, " ").trim();
+          console.log(`  subheading from the publisher's summary: ${story.title.slice(0, 60)}`);
+        }
+      }
       if (lede) story.excerpt = lede;
+      else if (story.excerpt && (FURNITURE.test(story.excerpt) || (story.excerpt.match(/[a-z][A-Z][a-z]/g) || []).length >= 2)) {
+        // engine text is page furniture: better no subheading than a wrong one
+        story.excerpt = "";
+      }
       console.log(`Subheading for "${story.title.slice(0, 50)}": ${lede ? "article page" : `engine text (page ${res.status})`}`);
     } catch {
       // keep the engine's headline and lines
