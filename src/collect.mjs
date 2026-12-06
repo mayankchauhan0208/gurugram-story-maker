@@ -51,14 +51,16 @@ function excerptOf(article, fallback = "") {
     .replace(/\s+/g, " ").trim();
   text = text.replace(ABBR, (m) => m.replace(/\.$/, "․"));
   text = text.replace(/(\d)\.(?=\d)/g, "$1\u2024"); // decimals like 18.4 never end a sentence
-  const JUNK = /(updated on|published on|subscribe|copyright|all rights reserved|click here|whatsapp channel|google news|\bby\s+[A-Z][a-z]+\s+[A-Z][a-z]+\s*$)/i;
+  const JUNK = /(updated on|published on|subscribe|copyright|all rights reserved|click here|whatsapp channel|google news|\bby\s+[A-Z][a-z]+\s+[A-Z][a-z]+\s*$|terms of (service|use)|privacy policy|cookie|do not sell|personal information|by continuing|opt out|you agree|consent|sign up|log ?in|download the app|newsletter|advertisement)/i;
   const sentences = (text.match(/[^.!?]+[.!?]+(?=\s|$)/g) || [])
     .map((x) => x.trim().replace(/․/g, "."))
     .filter((x) => x.length > 25 && !JUNK.test(x) && !CAPTION.test(x) && !/\b(photo|image|picture|pic)\s*(credit)?\s*:/i.test(x) && /[a-z]/.test(x) && !/[a-z][A-Z]{2,}/.test(x));
   // 2-3 whole sentences: aim for ~200+ characters, allow up to ~380 so a short
   // opening line can still take the (longer) sentence after it.
+  const headline = String(article.title || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   let out = "";
   for (const sentence of sentences) {
+    if (headline && sentence.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() === headline) continue;
     const next = `${out} ${sentence}`.trim();
     if (out && next.length > 380) break;
     out = next;
@@ -150,7 +152,8 @@ function readableText(html) {
   const cleaned = html
     .replace(/<(script|style|noscript|figure|figcaption|aside|nav|header|footer|form|button|svg|iframe|amp-sidebar|amp-ad)\b[\s\S]*?<\/\1>/gi, " ")
     .replace(/<!--[\s\S]*?-->/g, " ");
-  const paras = [...cleaned.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)].map((m) => decode(m[1])).filter((t) => t.length >= 40);
+  const CONSENT = /terms of (service|use)|privacy policy|cookie|do not sell|personal information|by continuing|opt out|you agree|consent/i;
+  const paras = [...cleaned.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)].map((m) => decode(m[1])).filter((t) => t.length >= 40 && !CONSENT.test(t));
   let text = paras.join(" ");
   if (text.length < 200) {
     const block = cleaned.match(/<(article|main)\b[\s\S]*?<\/\1>/i);
@@ -307,7 +310,7 @@ function openingParagraphs(html) {
   const SKIP = /^(also read|read more|read also|subscribe|follow us|click here|download|watch|listen|photo|image|picture|representational|file photo|credit|courtesy|source:|disclaimer|copyright|published|updated|written by|by [A-Z][a-z]+ [A-Z][a-z]+$)/i;
   // Picture captions often sit in ordinary <p> tags: skip any paragraph marked
   // as a caption/credit/byline, or carrying a "Photo: ..." style credit.
-  const CREDIT = /\b(photo|image|picture|pic|graphic|visual)s?\s*(credit|courtesy)?\s*:|\(photo|\bphoto credit\b|\bfile photo\b|\brepresentational (image|photo|picture)\b/i;
+  const CREDIT = /\b(photo|image|picture|pic|graphic|visual)s?\s*(credit|courtesy)?\s*:|\(photo|\bphoto credit\b|\bfile photo\b|\brepresentational (image|photo|picture)\b|terms of (service|use)|privacy policy|cookie|do not sell|by continuing|you agree/i;
   const read = (body) => {
     const paras = [];
     for (const m of body.matchAll(/<p\b([^>]*)>([\s\S]*?)<\/p>/gi)) {
@@ -365,7 +368,16 @@ export async function restoreFullTitles(stories) {
           story.image = own;
         }
       }
-      const lede = res.ok ? excerptOf({ articleText: openingParagraphs(html) }, "") : "";
+      let lede = res.ok ? excerptOf({ articleText: openingParagraphs(html), title: story.title }, "") : "";
+      if (!lede) {
+        for (const alt of altUrls(story.link).filter((u) => u !== story.link)) {
+          try {
+            const r2 = await fetch(alt, { redirect: "follow", signal: AbortSignal.timeout(20000), headers: { "user-agent": UA, "accept-language": "en-IN,en;q=0.9" } });
+            if (r2.ok) lede = excerptOf({ articleText: openingParagraphs(await r2.text()), title: story.title }, "");
+          } catch { /* keep trying */ }
+          if (lede) break;
+        }
+      }
       if (lede) story.excerpt = lede;
       console.log(`Subheading for "${story.title.slice(0, 50)}": ${lede ? "article page" : `engine text (page ${res.status})`}`);
     } catch {
