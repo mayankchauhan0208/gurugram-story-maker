@@ -212,14 +212,10 @@ function filterArticles(articles, { cityCode, range, maxStories, minScore, madeI
   }
 
   stories.sort((a, b) => b.score - a.score || String(b.date).localeCompare(String(a.date)));
-  if (settings.requireImage) {
-    for (const story of stories.filter((st) => !st.image)) {
-      report.kept -= 1;
-      report.rejected.push({ title: story.title, reasons: ["no real news photo (only a publisher banner or none)"] });
-    }
-    return { stories: stories.filter((st) => st.image).slice(0, maxStories), report, made };
-  }
-  return { stories: stories.slice(0, maxStories), report, made };
+  // Stories without a usable engine photo are kept for now: their article page
+  // is read next and its own main photo is used. Only stories that still have
+  // no real photo after that are dropped (see finalizeStories).
+  return { stories: stories.slice(0, maxStories * 3), report, made, maxStories };
 }
 
 // Long headlines arrive shortened ("…"); read the full one from the article page.
@@ -274,6 +270,16 @@ export async function restoreFullTitles(stories) {
     try {
       const res = await fetch(story.link, { redirect: "follow", signal: AbortSignal.timeout(20000), headers: { "user-agent": UA, "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", "accept-language": "en-IN,en;q=0.9", "upgrade-insecure-requests": "1" } });
       const html = (await res.text()).slice(0, 800000);
+      if (res.ok) story.pageRead = true;
+      if (story.fromApp && res.ok) {
+        const metaOf = (name) => decode((html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${name}["'][^>]+content=["']([^"']+)["']`, "i")) ||
+          html.match(new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']${name}["']`, "i")) || [])[1] || "");
+        const full = (metaOf("og:title") || decode((html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || [])[1] || "")).replace(/\s+[|\-–]\s+[^|\-–]{2,40}$/, "").trim();
+        if (full) story.title = full;
+        story.source = metaOf("og:site_name") || new URL(story.link).hostname.replace(/^www\./, "");
+        const published = metaOf("article:published_time");
+        if (published && !Number.isNaN(new Date(published).getTime())) story.date = published;
+      }
       if (/(…|\.\.\.)$/.test(story.title)) {
         const pick = (re) => (html.match(re) || [])[1];
         const raw = pick(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i) ||
@@ -308,6 +314,72 @@ export async function markMade(made, stories) {
   const ids = [...made.ids, ...stories.flatMap((s) => s.ids)].slice(-5000);
   const titles = [...made.titles, ...stories.map((s) => normTitle(s.title))].slice(-2000);
   const images = [...(made.images || []), ...stories.map((s) => s.image).filter(Boolean)].slice(-2000);
+  const links = [...(made.links || []), ...stories.map((s) => s.link).filter(Boolean)].slice(-2000);
   await fs.mkdir(path.dirname(madePath), { recursive: true });
-  await fs.writeFile(madePath, JSON.stringify({ updatedAt: new Date().toISOString(), ids, titles, images }, null, 2));
+  await fs.writeFile(madePath, JSON.stringify({ updatedAt: new Date().toISOString(), ids, titles, images, links }, null, 2));
+}
+
+// Safety net: every Gurugram story your Real-Estate-News app has PUBLISHED
+// recently (its own filters and city tagging) also becomes a candidate here,
+// so this tool never misses something the app accepted.
+export async function appPublishedStories(existing, lookbackDays) {
+  const file = path.join(engineDir, ".state", "publication-claims.json");
+  let claims = [];
+  try { claims = JSON.parse(await fs.readFile(file, "utf8")).claims || []; } catch { return []; }
+  const made = process.env.RESEND === "true" ? { ids: [], titles: [] } : await readMade();
+  const madeTitles = new Set(made.titles);
+  const madeLinks = new Set((made.links || []).map((u) => u.replace(/^https?:\/\/(www\.)?/, "")));
+  const known = new Set(existing.flatMap((st) => [normTitle(st.title), String(st.link || "").replace(/^https?:\/\/(www\.)?/, "")]));
+  const since = Date.now() - Number(lookbackDays || 1) * 864e5;
+  const out = [];
+  for (const claim of claims) {
+    if (claim.status !== "PUBLISHED" || new Date(claim.claimedAt || 0).getTime() < since) continue;
+    const keys = claim.identityKeys || [];
+    const tc = keys.find((k) => k.startsWith("title-city:"));
+    const url = (keys.find((k) => k.startsWith("url:")) || "").slice(4);
+    if (!tc || !url) continue;
+    const [title, city] = tc.slice(11).split("|");
+    if (city !== settings.cityCode) continue;
+    const bare = url.replace(/^https?:\/\/(www\.)?/, "");
+    const t = normTitle(title);
+    if (known.has(t) || known.has(bare) || madeTitles.has(t) || madeLinks.has(bare)) continue;
+    known.add(t); known.add(bare);
+    out.push({ title, link: url.startsWith("http") ? url : `https://${url}`, fromApp: true, date: claim.claimedAt, ids: [`app:${bare}`], score: 0, label: "GROWTH" });
+  }
+  if (out.length) console.log(`Your news app published ${out.length} Gurugram stor${out.length === 1 ? "y" : "ies"} this tool had not made yet; checking them.`);
+  return out;
+}
+
+// After the article pages are read: positive check for app stories, then keep
+// only stories that have a real photo, up to the per-run limit.
+// Same news from two outlets ("Elevate Homes launches Rs 50 billion project"
+// / "Elevate Homes to invest Rs 1,000 crore in Gurugram project") = one story.
+const STOP = new Set("a an the in on at of to for and or with as by from is are be its this that new rs crore lakh gurugram gurgaon project projects".split(" "));
+const words = (t) => normTitle(t).split(" ").filter((w) => w.length > 1 && !STOP.has(w));
+function sameNews(a, b) {
+  const A = words(a), B = words(b);
+  if (A.length < 2 || B.length < 2) return false;
+  const lead = A.slice(0, 2).join(" ") === B.slice(0, 2).join(" ");
+  const setB = new Set(B);
+  const inter = A.filter((w) => setB.has(w)).length;
+  const jaccard = inter / new Set([...A, ...B]).size;
+  return jaccard >= 0.6 || (lead && jaccard >= 0.25);
+}
+
+export function finalizeStories(stories, maxStories, made = { titles: [] }) {
+  const kept = [];
+  const recentMade = (process.env.RESEND === "true" ? [] : made.titles || []).slice(-150);
+  for (const story of stories) {
+    if (kept.some((k) => sameNews(k.title, story.title))) { console.log(`  skipped (same news as another story): ${story.title.slice(0, 80)}`); continue; }
+    if (recentMade.some((t) => sameNews(t, story.title))) { console.log(`  skipped (same news already sent): ${story.title.slice(0, 80)}`); continue; }
+    if (story.fromApp) {
+      if (!story.pageRead) { console.log(`  skipped (article page not readable): ${story.title.slice(0, 80)}`); continue; }
+      const p = isStoryWorthy({ title: story.title, description: story.excerpt || "" }, Number(settings.minPositiveScore));
+      if (!p.ok) { console.log(`  skipped (not positive): ${story.title.slice(0, 80)}`); continue; }
+      story.label = p.label; story.score = p.score;
+    }
+    if (settings.requireImage && !story.image) { console.log(`  skipped (no real news photo): ${story.title.slice(0, 80)}`); continue; }
+    kept.push(story);
+  }
+  return kept.slice(0, maxStories || Number(settings.maxStoriesPerRun) || 6);
 }

@@ -18,8 +18,11 @@ if (process.env.SAMPLE === "true") {
   stories = JSON.parse(await fs.readFile(path.join(root, "config/sample-stories.json"), "utf8"));
 } else {
   collector = await import("./collect.mjs");
-  ({ stories, report, made } = await collector.collectStories());
+  let maxStories;
+  ({ stories, report, made, maxStories } = await collector.collectStories());
+  stories = [...stories, ...(await collector.appPublishedStories(stories, process.env.LOOKBACK_DAYS))];
   await collector.restoreFullTitles(stories);
+  stories = collector.finalizeStories(stories, maxStories, made || undefined);
 }
 
 process.chdir(root);
