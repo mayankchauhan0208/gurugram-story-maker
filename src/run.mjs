@@ -25,7 +25,8 @@ if (process.env.SAMPLE === "true") {
   const news = JSON.parse(await fs.readFile(path.join(root, "docs/news.json"), "utf8"));
   stories = want.map((slug) => news.find((x) => x.slug === slug)).filter(Boolean).map((x) => ({
     fixedId: x.slug, title: x.title, link: x.link, source: x.source, date: x.date, label: x.label,
-    image: x.photo || "", fromApp: false,
+    // search-feed thumbnails: ask for the original size, not a padded 1280x720 box
+    image: /bing\.(com|net)\/th/i.test(x.photo || "") ? x.photo.replace(/&(w|h|c)=\d+/g, "").replace(/^http:/, "https:") : (x.photo || ""), fromApp: false,
     excerpt: /(…|\.\.\.?)\s*$/.test(x.excerpt || "") || /\.\./.test(x.excerpt || "") ? cleanFeedSummary(x.excerpt, x.title) : (x.excerpt || "")
   }));
   console.log(`Re-making ${stories.length} of ${want.length} stories: ${stories.map((s) => s.fixedId).join(", ")}`);
