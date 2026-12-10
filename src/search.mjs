@@ -30,9 +30,18 @@ const QUERIES = [
   "Signature Global Gurugram"
 ];
 
-const CITY = /\b(gurugram|gurgaon|new gurugram|dwarka expressway|golf course (extension )?road|southern peripheral road|\bspr\b|sohna|manesar|cyber ?city|udyog vihar|global city|kherki daula|pataudi|farrukhnagar)\b/i;
+// The HEADLINE must be about Gurugram: it names Gurugram/Gurgaon, or a place
+// that is only in Gurugram. "Dwarka Expressway" alone is not enough (part of it
+// is in Delhi), and a headline about another city is never Gurugram news.
+const GURUGRAM = /\b(gurugram|gurgaon|gurugram's|gurgaon's)\b/i;
+const GURUGRAM_ONLY_PLACES = /\b(new gurugram|golf course (extension )?road|southern peripheral road|sohna|manesar|cyber ?city|udyog vihar|kherki daula|pataudi|farrukhnagar|global city)\b/i;
+const OTHER_CITY = /\b(delhi|new delhi|noida|greater noida|ghaziabad|faridabad|mumbai|pune|bengaluru|bangalore|hyderabad|chennai|kolkata|jaipur|lucknow|chandigarh|mohali|ahmedabad)\b/i;
+function aboutGurugram(title) {
+  if (GURUGRAM.test(title)) return true;
+  return GURUGRAM_ONLY_PLACES.test(title) && !OTHER_CITY.test(title);
+}
 const TOPIC = /\b(real estate|realty|property|properties|housing|homes?|apartments?|flats?|villas?|plots?|floors|residential|residences|commercial|office|retail|mall|township|project|launch|launches|launched|sold|sales|bookings|land|acre|hectare|sector\s?\d+|crore|metro|expressway|flyover|underpass|elevated|road|corridor|infrastructure|gmda|hsvp|dtcp|rera|developer|builder|data cent(re|er)|warehouse|hotel|hospital)\b/i;
-const NEGATIVE = /\b(murder|killed|dead|death|died|rape|molest|assault|attack|robbery|loot|theft|stolen|fraud|scam|cheat|arrest|arrested|held|police|fir\b|court|sc\b|supreme court|high court|hc\b|tribunal|ngt|petition|penalty|fine[ds]?\b|seal(ed|ing)?|demolition|demolish|bulldoz|illegal|encroach|crackdown|raid|probe|ed raid|ban|banned|stay|stayed|protest|delay(ed|s)?|stalled|stuck|waterlog|flood|pollution|smog|garbage|accident|crash|fire|collapse|complaint|dues|default|insolven|nclt|bankrupt|refund|homebuyers? (protest|stuck)|denied|cancelled|cancel|slump|decline|falls?|drop|crisis|traffic jam|jam)\b/i;
+const NEGATIVE = /\b(unauthori[sz]ed|unauthori[sz]ed construction|drive against|anti-encroachment|encroachments?|razed|sealing drive|notice|show-cause|violation|violat(e|ed|ing)|penali[sz]ed|blacklist|lapse|lapsed|irregularit(y|ies)|murder|killed|dead|death|died|rape|molest|assault|attack|robbery|loot|theft|stolen|fraud|scam|cheat|arrest|arrested|held|police|fir\b|court|sc\b|supreme court|high court|hc\b|tribunal|ngt|petition|penalty|fine[ds]?\b|seal(ed|ing)?|demolition|demolish|bulldoz|illegal|encroach|crackdown|raid|probe|ed raid|ban|banned|stay|stayed|protest|delay(ed|s)?|stalled|stuck|waterlog|flood|pollution|smog|garbage|accident|crash|fire|collapse|complaint|dues|default|insolven|nclt|bankrupt|refund|homebuyers? (protest|stuck)|denied|cancelled|cancel|slump|decline|falls?|drop|crisis|traffic jam|jam)\b/i;
 
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36";
 
@@ -104,7 +113,7 @@ export async function searchGurugramNews({ lookbackDays = 1, existing = [], made
       const time = new Date(item.date).getTime();
       if (!time || time < since) { report.old += 1; continue; }
       const text = `${item.title}. ${item.description}`;
-      if (!CITY.test(text)) { report.notCity += 1; continue; }
+      if (!aboutGurugram(item.title)) { report.notCity += 1; continue; }
       if (!TOPIC.test(text)) { report.notTopic += 1; continue; }
       if (NEGATIVE.test(item.title) || NEGATIVE.test(item.description)) { report.negative += 1; continue; }
       const p = isStoryWorthy({ title: item.title, description: item.description }, minScore);

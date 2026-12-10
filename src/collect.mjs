@@ -503,6 +503,11 @@ export function finalizeStories(stories, maxStories, made = { titles: [] }) {
       if (!p.ok) { console.log(`  skipped (not positive): ${story.title.slice(0, 80)}`); continue; }
       story.label = p.label; story.score = p.score;
     }
+    if (!story.image && story.searchImage) {
+      // article page had no usable photo: use the search feed's photo of this story
+      story.image = story.searchImage;
+      console.log(`  using the search feed's photo: ${story.title.slice(0, 70)}`);
+    }
     if (settings.requireImage && !story.image) { console.log(`  skipped (no real news photo): ${story.title.slice(0, 80)}`); continue; }
     kept.push(story);
   }
