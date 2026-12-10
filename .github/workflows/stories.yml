@@ -39,6 +39,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: main # latest saved state when the run starts (not when it was queued)
 
       - name: Checkout news engine (Real-Estate-News, read-only)
         uses: actions/checkout@v4
@@ -108,7 +110,23 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           date -u +%Y-%m-%d > state/last-run-day.txt   # one small commit a day keeps the repo "active"
           git add state/made-stories.json state/last-run-day.txt docs config/settings.json
-          git diff --cached --quiet || (git commit -m "Update made stories [skip ci]" && git pull --rebase origin HEAD && git push)
+          git diff --cached --quiet && exit 0
+          git commit -m "Update made stories [skip ci]"
+          for attempt in 1 2 3; do
+            if git pull --rebase origin main && git push; then exit 0; fi
+            # Clash with another run's save: merge both instead of losing ours
+            git rebase --abort 2>/dev/null || true
+            rm -rf /tmp/ours && mkdir -p /tmp/ours && cp -r docs /tmp/ours/docs && cp state/made-stories.json /tmp/ours/made.json
+            git fetch origin main && git reset --hard origin/main
+            cp -rn /tmp/ours/docs/n/. docs/n/ 2>/dev/null || true
+            cp -rn /tmp/ours/docs/go/. docs/go/ 2>/dev/null || true
+            node src/merge-state.mjs /tmp/ours/made.json /tmp/ours/docs/news.json
+            date -u +%Y-%m-%d > state/last-run-day.txt
+            git add state/made-stories.json state/last-run-day.txt docs
+            git diff --cached --quiet || git commit -m "Update made stories (merged) [skip ci]"
+            sleep $((attempt * 5))
+          done
+          exit 1
 
       - name: Send ready-to-paste captions with share links (after the website is live)
         env:
