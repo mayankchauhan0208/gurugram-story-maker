@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-09T11:31:01.346Z",
+  "updatedAt": "2026-12-10T17:05:39.537Z",
   "ids": [
     "b9d67335e87143fcc810f4208aba0ce45461d08ac28da0f95540ebe4fbb44766",
     "dd4afc738a11c409f912e593c2b623b020fb59484d3e3b9e54d493b555bdb2e2",
@@ -131,7 +131,13 @@
     "cadea4d39650e3436f3ec8c6d968bb39b1d2b565ab10e7d3260420bdfbaafd2b",
     "d259d468428b210d0566c0ec183863cb60bcf20b877ae7d355925e6a87ec57ec",
     "6bbfc1f153bbb8208f453b4604f1c51531a85b5fc23b92db41f6cf6a85d56e2b",
-    "8db3146bb446fc726aef4e77e07b007324d75b77e7489c5d7dedc5f780e7dcfe"
+    "8db3146bb446fc726aef4e77e07b007324d75b77e7489c5d7dedc5f780e7dcfe",
+    "6cab33dcc16c810a8b21373181e952e368c756304243558a871b9ea13e76b057",
+    "ff79618ac3c0d5330014c9440c504385d4560a14108960232b98ead969f0a6f1",
+    "3a805b0cb69133ce183c9b767e0963c5c9bb61c3c5bb5b2515b557d0c6ea618e",
+    "42988d8cad7422f4c0d2d7a112bbef3d8ba97e52267e18557d35c1f46e7ba695",
+    "db78594a15d1702daf44d7422217b64bdb99d8efb21303cde0d3fddc91e0ecc0",
+    "9f288f5f6c1735ae16045a48fdcb04e934ddeac1df083956824050806fdd4517"
   ],
   "titles": [
     "haryana notifies 406 hectare global city in gurugram as mixed land use zone",
@@ -154,7 +160,8 @@
     "gurugram s spr belt gains luxury housing traction as prices rise 18 per cent in a year",
     "nhai plans separate entry exit on sohna highway near rajiv chowk",
     "elevate homes to invest rs 1 000 crore in gurugram project",
-    "gurugram s western edge where delhi ncr s next chapter of urban living begins"
+    "gurugram s western edge where delhi ncr s next chapter of urban living begins",
+    "ncr developers launch bigger homes as luxury buyers upgrade"
   ],
   "images": [
     "https://media.assettype.com/outlookmoney/2026-11-18/4bhya04c/Mumbai-luxury-housing-pix.jpg?auto=format%2Ccompress&fit=max&format=webp&w=768&dpr=1.0",
@@ -171,11 +178,13 @@
     "https://media.assettype.com/outlookmoney/2026-12-03/offz3y7n/SPR-pix.jpg?w=1200",
     "https://static.toiimg.com/thumb/msid-136488691,width-1280,height-720,resizemode-6,overlay-toi_sw,pt-32,y_pad-600/photo.jpg",
     "https://img.etimg.com/thumb/width-1200,height-900,imgsize-356642,resizemode-75,msid-136443113/industry/services/property-/-cstruction/elevate-homes-to-invest-rs-1000-crore-in-gurugram-project.jpg",
-    "https://etimg.etb2bimg.com/thumb/msid-136585224,imgsize-329852,width-1200,height=627,overlay-etrealty,resizemode-75/brand-connect-initiative/gurugrams-western-edge-where-delhi-ncrs-next-chapter-of-urban-living-begins.jpg"
+    "https://etimg.etb2bimg.com/thumb/msid-136585224,imgsize-329852,width-1200,height=627,overlay-etrealty,resizemode-75/brand-connect-initiative/gurugrams-western-edge-where-delhi-ncrs-next-chapter-of-urban-living-begins.jpg",
+    "https://img.etimg.com/thumb/width-1200,height-900,imgsize-133990,resizemode-75,msid-136631305/industry/services/property-/-cstruction/ncr-developers-launch-bigger-homes-as-luxury-buyers-upgrade.jpg"
   ],
   "links": [
     "https://timesofindia.indiatimes.com/city/gurgaon/nhai-plans-separate-entry-exit-on-sohna-highway-near-rajiv-chowk/articleshow/136488692.cms",
     "https://economictimes.indiatimes.com/industry/services/property-/-cstruction/elevate-homes-to-invest-rs-1000-crore-in-gurugram-project/articleshow/136443113.cms",
-    "https://realty.economictimes.indiatimes.com/news/brand-connect-initiative/gurugrams-western-edge-where-delhi-ncrs-next-chapter-of-urban-living-begins/136585224?utm_source=latest_news&utm_medium=tagListing"
+    "https://realty.economictimes.indiatimes.com/news/brand-connect-initiative/gurugrams-western-edge-where-delhi-ncrs-next-chapter-of-urban-living-begins/136585224?utm_source=latest_news&utm_medium=tagListing",
+    "https://economictimes.indiatimes.com/industry/services/property-/-cstruction/ncr-developers-launch-bigger-homes-as-luxury-buyers-upgrade/articleshow/136631305.cms"
   ]
 }
