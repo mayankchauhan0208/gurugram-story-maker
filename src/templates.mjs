@@ -489,6 +489,9 @@ function t14(d) {
     .ph .full img{width:100%!important;height:auto!important;object-fit:contain!important;display:block}
     .ph.photo:after{content:"";position:absolute;left:0;right:0;bottom:0;height:42%;z-index:3;background:linear-gradient(180deg,${paper}00,${paper}cc 65%,${paper})}
     .ph.photo:before{height:90px}
+    /* small photo framed on its own blurred copy: only the blurred edge fades, the sharp photo stays fully visible */
+    .ph.photo.framed:after{height:14%}
+    .ph.photo.framed:before{height:50px}
     .story{position:relative;z-index:4;padding-top:${d.photo ? 0 : 24}px;margin-top:${d.photo ? -70 : 0}px}
     .art{background:radial-gradient(700px 520px at 75% 30%, ${c.primary}14, transparent 70%), radial-gradient(600px 500px at 10% 80%, ${c.primary}0d, transparent 70%)}
     .art svg{position:absolute;left:0;right:0;bottom:40px;width:100%;height:58%}
@@ -525,7 +528,7 @@ function t14(d) {
     return `<div class="mast h1">${logoTag(d)}<div class="ed"><i></i><span><b>Gurugram Edition</b> · ${day}</span><i></i></div></div>`;
   })()}
   <div class="stage">
-    ${d.photo ? `<div class="ph photo"><div class="full">${photoTag(d)}</div></div>` : `<div class="ph art">${skyline(c)}<div class="word">Gurugram</div></div>`}
+    ${d.photo ? `<div class="ph photo${d.framed ? " framed" : ""}"><div class="full">${photoTag(d)}</div></div>` : `<div class="ph art">${skyline(c)}<div class="word">Gurugram</div></div>`}
     <div class="story">
       <div class="chip">${TREND}${esc(story.label)}</div>
       <h1>${esc(title)}</h1>

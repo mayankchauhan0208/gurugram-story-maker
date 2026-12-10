@@ -87,6 +87,24 @@ async function readFeed(query) {
 
 const norm = (t = "") => t.toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 
+// The search feed's summary is cut off mid-sentence ("... rise ...") and can
+// repeat the headline. Keep only whole sentences, never the headline again.
+export function cleanFeedSummary(text = "", title = "") {
+  let t = String(text).replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, " ").trim();
+  t = t.replace(/\s*(\.{3,}|…)\s*$/, "…").replace(/(?<!\.)\.\.(?!\.)/g, ".");
+  const head = norm(title).slice(0, 30);
+  const sentences = t.split(/(?<=[.!?…])\s+(?=["'‘“(]?[A-Z0-9])/);
+  const keep = [];
+  for (const raw of sentences) {
+    const sen = raw.trim();
+    if (!sen) continue;
+    if (/…$/.test(sen) || !/[.!?]$/.test(sen)) break; // cut-off sentence: stop here
+    if (head && norm(sen).startsWith(head)) continue;   // the headline again
+    keep.push(sen);
+  }
+  return keep.join(" ");
+}
+
 export async function searchGurugramNews({ lookbackDays = 1, existing = [], madeTitles = new Set(), madeLinks = new Set(), minScore = 0 } = {}) {
   const since = Date.now() - Number(lookbackDays || 1) * 864e5;
   const known = new Set(existing.flatMap((s) => [norm(s.title), String(s.link || "").replace(/^https?:\/\/(www\.)?/, "")]));
@@ -127,8 +145,8 @@ export async function searchGurugramNews({ lookbackDays = 1, existing = [], made
         excerpt: "",
         image: "",
         // fallbacks from the search feed itself, used only if the article page can't be opened
-        searchDescription: item.description,
-        searchImage: item.image ? `${item.image.replace(/&amp;/g, "&")}${item.image.includes("?") ? "&" : "?"}w=1280&h=720&c=7` : "",
+        searchDescription: cleanFeedSummary(item.description, item.title),
+        searchImage: item.image ? item.image.replace(/&amp;/g, "&").replace(/^http:/, "https:") : "",
         label: p.label,
         score: p.score,
         fromApp: true, // read its article page (title, photo, opening lines) before use

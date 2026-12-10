@@ -87,6 +87,7 @@ function caption(story, brand) {
 // News sites often give a small thumbnail; ask for a big version where the
 // address format allows it (ET/Times images, WordPress, Jagran and similar).
 function biggerPhotoUrl(url) {
+  if (/bing\.(com|net)\/th/i.test(url)) return url; // Bing pads to the requested box: keep its real photo
   return url
     .replace(/width-\d+,height-\d+/i, "width-1200,height-900")
     .replace(/([?&])(w|width)=\d+/i, "$1$2=1200").replace(/([?&])(h|height)=\d+/i, "$1$2=900")
@@ -116,25 +117,69 @@ async function downloadPhoto(url, articleUrl) {
   }
 }
 
-// The article's own photo, kept edge to edge. If it is small (under 1080 px
-// wide) it is upscaled to a sharp 1080 px version (Lanczos + light sharpen),
-// so the story and the website never show a blurry picture. Also saved as a
-// JPG file for the website thumbnail and story page.
+// The article's own photo, made story-ready:
+//  1. plain white/black padding around the photo is trimmed off;
+//  2. a good-size photo (1000 px+ wide) is used edge to edge;
+//  3. a small photo is NOT stretched: it is placed sharp, at up to 1.6x its
+//     real size, in the centre of a full-width 1080 px frame filled with a
+//     blurred, softened copy of itself.
+// Also saved as a JPG file for the website thumbnail and story page.
+let lastFramed = false;
 async function enhancePhoto(dataUrl, file) {
+  lastFramed = false;
   if (!dataUrl.startsWith("data:")) return dataUrl;
   try {
     const { default: sharp } = await import("sharp");
-    const input = Buffer.from(dataUrl.split(",")[1], "base64");
-    const meta = await sharp(input).metadata();
-    let img = sharp(input).rotate();
-    if ((meta.width || 0) < 1080) {
-      img = img.resize({ width: 1080, kernel: "lanczos3", withoutEnlargement: false }).sharpen({ sigma: 0.8 });
-      console.log(`  photo upscaled ${meta.width}x${meta.height} -> 1080 wide`);
+    let input = await sharp(Buffer.from(dataUrl.split(",")[1], "base64")).rotate().toBuffer();
+    let meta = await sharp(input).metadata();
+
+    // 1. trim uniform borders (only if the border is near-white or near-black)
+    try {
+      const { data, info } = await sharp(input).trim({ threshold: 18 }).toBuffer({ resolveWithObject: true });
+      // the border must be plain: an edge strip with (almost) no variation
+      const stripBuf = await sharp(input).extract({ left: 0, top: 0, width: meta.width, height: Math.min(6, meta.height) }).png().toBuffer();
+      const strip = await sharp(stripBuf).stats();
+      const plainBorder = strip.channels.slice(0, 3).every((ch) => ch.stdev < 10);
+      if (plainBorder && info.width * info.height >= 0.08 * meta.width * meta.height && (info.width < meta.width - 8 || info.height < meta.height - 8)) {
+        console.log(`  photo border trimmed ${meta.width}x${meta.height} -> ${info.width}x${info.height}`);
+        // shave 3 px so no faint line of the old border is left on the edges
+        input = info.width > 40 && info.height > 40
+          ? await sharp(data).extract({ left: 3, top: 3, width: info.width - 6, height: info.height - 6 }).toBuffer()
+          : data;
+        meta = await sharp(input).metadata();
+      }
+    } catch { /* keep as is */ }
+
+    let out;
+    if ((meta.width || 0) >= 1000) {
+      // 2. good size: edge to edge
+      let img = sharp(input);
+      if (meta.width < 1080) img = img.resize({ width: 1080, kernel: "lanczos3" }).sharpen({ sigma: 0.6 });
+      else if (meta.width > 1600) img = img.resize({ width: 1600, kernel: "lanczos3" });
+      out = await img.jpeg({ quality: 90, mozjpeg: true }).toBuffer();
+    } else {
+      // 3. small photo: sharp photo in the centre on its own blurred background
+      const W = 1080;
+      const aspect = meta.width / meta.height;
+      const H = Math.round(Math.min(800, Math.max(640, W / aspect)));
+      // room above (under the header fade) and below (where the text overlaps)
+      const scale = Math.min(1.6, (W - 120) / meta.width, (H - 240) / meta.height);
+      const fw = Math.round(meta.width * scale), fh = Math.round(meta.height * scale);
+      const background = await sharp(input).resize(W, H, { fit: "cover" }).blur(30).modulate({ brightness: 0.82, saturation: 1.15 }).toBuffer();
+      const front = await sharp(input).resize(fw, fh, { kernel: "lanczos3" }).sharpen({ sigma: 0.7 }).toBuffer();
+      const shadow = await sharp({ create: { width: fw + 60, height: fh + 60, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+        .composite([{ input: Buffer.from(`<svg width="${fw + 60}" height="${fh + 60}"><rect x="30" y="38" width="${fw}" height="${fh}" rx="18" fill="black" fill-opacity="0.45"/></svg>`) }])
+        .blur(14).png().toBuffer();
+      const mask = Buffer.from(`<svg width="${fw}" height="${fh}"><rect width="${fw}" height="${fh}" rx="18" fill="#fff"/></svg>`);
+      const rounded = await sharp(front).composite([{ input: mask, blend: "dest-in" }]).png().toBuffer();
+      const left = Math.round((W - fw) / 2), top = 40;
+      out = await sharp(background)
+        .composite([{ input: shadow, left: left - 30, top: top - 30 }, { input: rounded, left, top }])
+        .jpeg({ quality: 90, mozjpeg: true }).toBuffer();
+      console.log(`  small photo ${meta.width}x${meta.height}: placed sharp on a blurred background (${W}x${H})`);
       if (file) await fs.writeFile(`${file}.upscaled`, "1");
-    } else if (meta.width > 1600) {
-      img = img.resize({ width: 1600, kernel: "lanczos3" });
+      lastFramed = true;
     }
-    const out = await img.jpeg({ quality: 90, mozjpeg: true }).toBuffer();
     if (file) await fs.writeFile(file, out);
     return `data:image/jpeg;base64,${out.toString("base64")}`;
   } catch (e) {
@@ -205,6 +250,7 @@ export async function renderStories(stories, outDir) {
       ? Object.keys(TEMPLATE_NAMES).map(Number)
       : [Number(process.env.TEMPLATE || brand.template || 1)];
     const html = (story, photo, t) => renderTemplate(t, {
+      framed: Boolean(photo) && lastFramed,
       c: brand.colors, font: brand.fontFamily, brand, logo, photo, story,
       title: shorten(story.title, 120), date: formatDate(story.date), icons: socialRow(brand),
       // QR on the story image opens the Property Master news homepage
