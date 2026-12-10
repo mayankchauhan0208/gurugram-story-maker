@@ -25,6 +25,20 @@ if (process.env.SAMPLE === "true") {
     await fs.writeFile(path.join(root, "output", "gurugram-audit.json"), JSON.stringify({ at: new Date().toISOString(), range: process.env.LOOKBACK_DAYS || "1", audit: report.audit || [] }, null, 1));
   } catch (e) { console.log(`audit file not written: ${e.message}`); }
   stories = [...stories, ...(await collector.appPublishedStories(stories, process.env.LOOKBACK_DAYS))];
+  // This tool's own Gurugram news search (independent of the engine)
+  try {
+    const { searchGurugramNews } = await import("./search.mjs");
+    const madeState = made || { titles: [], links: [] };
+    const norm = (t = "") => t.toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+    stories = [...stories, ...(await searchGurugramNews({
+      lookbackDays: process.env.LOOKBACK_DAYS || 1,
+      existing: stories,
+      madeTitles: new Set(process.env.RESEND === "true" ? [] : (madeState.titles || []).map(norm)),
+      madeLinks: new Set(process.env.RESEND === "true" ? [] : (madeState.links || []).map((u) => u.replace(/^https?:\/\/(www\.)?/, "")))
+    }))];
+  } catch (e) {
+    console.log(`Own Gurugram search failed: ${e.message}`);
+  }
   await collector.restoreFullTitles(stories);
   stories = collector.finalizeStories(stories, maxStories, made || undefined);
 }

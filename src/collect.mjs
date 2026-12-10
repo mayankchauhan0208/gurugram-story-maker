@@ -490,6 +490,13 @@ export function finalizeStories(stories, maxStories, made = { titles: [] }) {
   for (const story of stories) {
     if (kept.some((k) => sameNews(k.title, story.title))) { console.log(`  skipped (same news as another story): ${story.title.slice(0, 80)}`); continue; }
     if (recentMade.some((t) => sameNews(t, story.title))) { console.log(`  skipped (same news already sent): ${story.title.slice(0, 80)}`); continue; }
+    if (story.fromApp && !story.pageRead && story.origin === "search" && story.searchImage && (story.searchDescription || "").length >= 60) {
+      // article page blocked (e.g. TOI): use the search feed's own photo and summary
+      story.image = story.image || story.searchImage;
+      story.excerpt = story.excerpt || story.searchDescription;
+      story.pageRead = true;
+      console.log(`  using the search feed's photo and summary (page not readable): ${story.title.slice(0, 70)}`);
+    }
     if (story.fromApp) {
       if (!story.pageRead) { console.log(`  skipped (article page not readable): ${story.title.slice(0, 80)}`); continue; }
       const p = isStoryWorthy({ title: story.title, description: story.excerpt || "" }, Number(settings.minPositiveScore));
