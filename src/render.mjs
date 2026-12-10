@@ -161,7 +161,7 @@ async function enhancePhoto(dataUrl, file) {
       // 3. small photo: sharp photo in the centre on its own blurred background
       const W = 1080;
       const aspect = meta.width / meta.height;
-      const H = Math.round(Math.min(800, Math.max(640, W / aspect)));
+      const H = Math.round(Math.min(860, Math.max(700, W / aspect + 160)));
       // room above (under the header fade) and below (where the text overlaps)
       const scale = Math.min(1.6, (W - 120) / meta.width, (H - 240) / meta.height);
       const fw = Math.round(meta.width * scale), fh = Math.round(meta.height * scale);
