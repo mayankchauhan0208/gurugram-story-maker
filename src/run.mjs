@@ -24,6 +24,18 @@ if (process.env.SAMPLE === "true") {
     await fs.mkdir(path.join(root, "output"), { recursive: true });
     await fs.writeFile(path.join(root, "output", "gurugram-audit.json"), JSON.stringify({ at: new Date().toISOString(), range: process.env.LOOKBACK_DAYS || "1", audit: report.audit || [] }, null, 1));
   } catch (e) { console.log(`audit file not written: ${e.message}`); }
+  try {
+    const audit = report.audit || [];
+    const undated = audit.filter((a) => !a.publishedAt).length;
+    const old = audit.filter((a) => a.publishedAt && !a.inDate).length;
+    console.log(`\nGURUGRAM AUDIT: ${audit.length} Gurugram articles | in window ${audit.filter((a) => a.inDate).length} | older ${old} | no date ${undated}`);
+    const bySource = {};
+    for (const a of audit) { const k = (a.link.match(/^https?:\/\/(?:www\.)?([^/]+)/) || [])[1] || a.source || "?"; bySource[k] = (bySource[k] || 0) + 1; }
+    console.log(`  by site: ${Object.entries(bySource).sort((a, b) => b[1] - a[1]).slice(0, 15).map(([k, v]) => `${k} ${v}`).join(", ")}`);
+    const newest = [...audit].filter((a) => a.publishedAt).sort((a, b) => String(b.publishedAt).localeCompare(String(a.publishedAt))).slice(0, 25);
+    for (const a of newest) console.log(`  ${String(a.publishedAt).slice(0, 16)} ${a.inDate ? "IN " : "old"} ${a.title.slice(0, 80)} | ${(a.reasons[0] || "passes filters").slice(0, 60)}`);
+    for (const a of audit.filter((x) => !x.publishedAt).slice(0, 10)) console.log(`  NO DATE ${a.title.slice(0, 80)} (${a.link.slice(0, 70)})`);
+  } catch (e) { console.log(`audit summary failed: ${e.message}`); }
   stories = [...stories, ...(await collector.appPublishedStories(stories, process.env.LOOKBACK_DAYS))];
   // This tool's own Gurugram news search (independent of the engine)
   try {
