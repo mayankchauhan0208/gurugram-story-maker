@@ -206,7 +206,7 @@ async function rescueUnreadArticles(articles, { cityCode, range }) {
 }
 
 function filterArticles(articles, { cityCode, range, maxStories, minScore, madeIds, madeTitles, made }) {
-  const report = { fetched: 0, city: 0, inDate: 0, engineRejected: 0, notPositive: 0, alreadyMade: 0, kept: 0, rejected: [] };
+  const report = { fetched: 0, city: 0, inDate: 0, engineRejected: 0, notPositive: 0, alreadyMade: 0, kept: 0, rejected: [], audit: [] };
   const seen = new Set();
   const stories = [];
 
@@ -215,7 +215,20 @@ function filterArticles(articles, { cityCode, range, maxStories, minScore, madeI
     for (const cityArticle of engine.expandCityArticles(article)) {
       if (cityArticle.cityCode !== cityCode) continue;
       report.city += 1;
-      if (!engine.isWithinBackfillDateRange(cityArticle, range)) continue;
+      const inDate = engine.isWithinBackfillDateRange(cityArticle, range);
+      // Audit row for every Gurugram article (written to output/gurugram-audit.json)
+      let auditReasons = [];
+      try { auditReasons = engine.getRejectionReasons(cityArticle, new Set()); } catch { auditReasons = ["(could not evaluate)"]; }
+      report.audit.push({
+        title: String(cityArticle.title || "").slice(0, 160),
+        link: String(cityArticle.newsLink || cityArticle.link || "").slice(0, 300),
+        source: String(cityArticle.sourceName || cityArticle.source || cityArticle.sourceUrl || "").slice(0, 120),
+        publishedAt: cityArticle.publishedAt || cityArticle.pubDate || null,
+        dateMethod: cityArticle.publicationDateExtractionMethod || "",
+        inDate,
+        reasons: auditReasons.slice(0, 6)
+      });
+      if (!inDate) continue;
       report.inDate += 1;
 
       const ids = engine.articleDedupeIds(cityArticle);

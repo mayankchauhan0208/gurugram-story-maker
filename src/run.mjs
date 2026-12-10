@@ -20,6 +20,10 @@ if (process.env.SAMPLE === "true") {
   collector = await import("./collect.mjs");
   let maxStories;
   ({ stories, report, made, maxStories } = await collector.collectStories());
+  try {
+    await fs.mkdir(path.join(root, "output"), { recursive: true });
+    await fs.writeFile(path.join(root, "output", "gurugram-audit.json"), JSON.stringify({ at: new Date().toISOString(), range: process.env.LOOKBACK_DAYS || "1", audit: report.audit || [] }, null, 1));
+  } catch (e) { console.log(`audit file not written: ${e.message}`); }
   stories = [...stories, ...(await collector.appPublishedStories(stories, process.env.LOOKBACK_DAYS))];
   await collector.restoreFullTitles(stories);
   stories = collector.finalizeStories(stories, maxStories, made || undefined);
