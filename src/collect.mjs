@@ -389,6 +389,9 @@ export async function restoreFullTitles(stories) {
         const meta = (name) => (html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${name}["'][^>]+content=["']([^"']+)["']`, "i")) ||
           html.match(new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']${name}["']`, "i")) || [])[1];
         const own = decode(meta("og:image") || meta("twitter:image") || "").replace(/&amp;/g, "&");
+        // publisher's placeholder (e.g. HT "Cities News" banner): the story has no real photo,
+        // and the search feed's thumbnail of it is that same placeholder
+        if (/^https?:\/\//.test(own) && GENERIC_IMAGE.test(own)) story.genericPhoto = true;
         if (/^https?:\/\//.test(own) && !GENERIC_IMAGE.test(own)) {
           if (own !== story.image) console.log(`Photo for "${story.title.slice(0, 50)}": article's own photo`);
           story.image = own;
@@ -503,7 +506,7 @@ export function finalizeStories(stories, maxStories, made = { titles: [] }) {
       if (!p.ok) { console.log(`  skipped (not positive): ${story.title.slice(0, 80)}`); continue; }
       story.label = p.label; story.score = p.score;
     }
-    if (!story.image && story.searchImage) {
+    if (!story.image && story.searchImage && !story.genericPhoto) {
       // article page had no usable photo: use the search feed's photo of this story
       story.image = story.searchImage;
       console.log(`  using the search feed's photo: ${story.title.slice(0, 70)}`);

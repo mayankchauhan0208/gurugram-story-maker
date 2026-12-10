@@ -505,7 +505,7 @@ function t14(d) {
     .rule i{width:14px;height:14px;border-radius:50%;background:${c.primary}} .rule i:first-child{width:60px;border-radius:8px}
     .ex{font-family:${serif};font-size:${ex}px;line-height:1.5;color:#3d4449}
     .row{margin-top:40px;display:flex;align-items:center;gap:28px}
-    .btn{display:inline-flex;align-items:center;gap:14px;background:${c.primary};color:#fff;font-weight:800;font-size:30px;padding:20px 36px;border-radius:99px;box-shadow:0 12px 26px ${c.primary}55}
+    .btn{display:inline-flex;flex-shrink:0;white-space:nowrap;align-items:center;gap:14px;background:${c.primary};color:#fff;font-weight:800;font-size:30px;padding:20px 36px;border-radius:99px;box-shadow:0 12px 26px ${c.primary}55}
     .btn svg{width:30px;height:30px}
     .credit{font-size:23px;line-height:1.35;color:${c.muted}} .credit b{display:block;color:${c.dark};font-size:26px}
     .qr{margin-left:auto;display:flex;flex-direction:column;align-items:center;gap:6px;background:#fff;border-radius:18px;padding:10px 10px 12px;box-shadow:0 8px 22px #0000001a}
