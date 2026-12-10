@@ -24,7 +24,7 @@ process.env.NEWS_STATE_DIR = path.join(root, "state/engine");
 process.chdir(engineDir);
 const engine = await import(pathToFileURL(path.join(engineDir, "src/index.js")).href);
 
-async function readMade() {
+export async function readMade() {
   try {
     return JSON.parse(await fs.readFile(madePath, "utf8"));
   } catch {

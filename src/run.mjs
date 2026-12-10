@@ -16,6 +16,28 @@ let collector = null;
 
 if (process.env.SAMPLE === "true") {
   stories = JSON.parse(await fs.readFile(path.join(root, "config/sample-stories.json"), "utf8"));
+} else if (process.env.REMAKE_SLUGS) {
+  // Re-make stories already on the website (new design), keep their page
+  // address, replace them on the website and send them again.
+  collector = await import("./collect.mjs");
+  const { cleanFeedSummary } = await import("./search.mjs");
+  const want = process.env.REMAKE_SLUGS.split(/[\s,]+/).filter(Boolean);
+  const news = JSON.parse(await fs.readFile(path.join(root, "docs/news.json"), "utf8"));
+  stories = want.map((slug) => news.find((x) => x.slug === slug)).filter(Boolean).map((x) => ({
+    fixedId: x.slug, title: x.title, link: x.link, source: x.source, date: x.date, label: x.label,
+    image: x.photo || "", fromApp: false,
+    excerpt: /(…|\.\.\.?)\s*$/.test(x.excerpt || "") || /\.\./.test(x.excerpt || "") ? cleanFeedSummary(x.excerpt, x.title) : (x.excerpt || "")
+  }));
+  console.log(`Re-making ${stories.length} of ${want.length} stories: ${stories.map((s) => s.fixedId).join(", ")}`);
+  const keep = stories.map((s) => ({ title: s.title, source: s.source, date: s.date, excerpt: s.excerpt, image: s.image }));
+  await collector.restoreFullTitles(stories);
+  stories.forEach((s, i) => {
+    s.title = keep[i].title; s.date = keep[i].date; s.source = s.source || keep[i].source;
+    if (!s.excerpt) s.excerpt = keep[i].excerpt;
+    if (!s.image) s.image = keep[i].image;
+    console.log(`  ${s.fixedId} | photo ${String(s.image).slice(0, 90)} | ${String(s.excerpt).slice(0, 90)}`);
+  });
+  made = await collector.readMade();
 } else {
   collector = await import("./collect.mjs");
   let maxStories;

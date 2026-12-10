@@ -23,6 +23,10 @@ on:
         type: boolean
         required: false
         default: false
+      remake:
+        description: "Re-make these website stories (page codes like 7mc4fy, comma separated), replace them on the website and send them again"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -77,6 +81,7 @@ jobs:
           LOOKBACK_DAYS: ${{ github.event.inputs.lookback_days || '1' }}
           MAX_STORIES: ${{ github.event.inputs.max_stories || '6' }}
           RESEND: ${{ github.event.inputs.resend == 'true' && 'true' || 'false' }}
+          REMAKE_SLUGS: ${{ github.event.inputs.remake || '' }}
           # Same source list and fetch settings as the Real-Estate-News pusher
           SOURCE_MODE: all
           ENABLE_EXPERIMENTAL_SOURCES: "true"
@@ -158,7 +163,7 @@ jobs:
   # going, so a manual or scheduled run never creates a second chain.
   next-run:
     needs: stories
-    if: always()
+    if: always() && !github.event.inputs.remake
     runs-on: ubuntu-latest
     timeout-minutes: 150
     permissions:

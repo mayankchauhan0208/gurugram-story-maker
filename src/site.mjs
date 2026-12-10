@@ -29,6 +29,7 @@ export function storySlug(story) {
 
 // Short, stable id per story so the QR code stays small and easy to scan.
 export function storyId(story) {
+  if (story.fixedId) return story.fixedId; // re-made story keeps its old page address
   let h = 2166136261;
   for (const ch of `${storySlug(story)}|${story.link || ""}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
   return h.toString(36).padStart(6, "0").slice(-6);
