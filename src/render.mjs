@@ -158,12 +158,12 @@ export async function enhancePhoto(dataUrl, file) {
       else if (meta.width > 1600) img = img.resize({ width: 1600, kernel: "lanczos3" });
       out = await img.jpeg({ quality: 90, mozjpeg: true }).toBuffer();
     } else {
-      // 3. small photo: the photo, enlarged and sharp, as a white-bordered print on a soft,
+      // 3. small photo: the photo, enlarged and sharp, with rounded corners and a soft shadow on a
       //    page-coloured wash of its own blurred copy (no dark band, no empty space)
       const W = 1080, PAPER = { r: 251, g: 246, b: 238 };
       const aspect = meta.width / meta.height;
       const H = Math.round(Math.min(900, Math.max(740, (W - 160) / aspect + 280)));
-      const B = 12, R = 22; // white border, corner radius
+      const B = 0, R = 22; // no border, rounded corners
       const scale = Math.min(2.0, (W - 160 - 2 * B) / meta.width, (H - 280 - 2 * B) / meta.height);
       const fw = Math.round(meta.width * scale), fh = Math.round(meta.height * scale);
       const cw = fw + 2 * B, ch = fh + 2 * B;
