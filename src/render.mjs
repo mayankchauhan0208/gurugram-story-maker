@@ -125,7 +125,7 @@ async function downloadPhoto(url, articleUrl) {
 //     blurred, softened copy of itself.
 // Also saved as a JPG file for the website thumbnail and story page.
 let lastFramed = false;
-async function enhancePhoto(dataUrl, file) {
+export async function enhancePhoto(dataUrl, file) {
   lastFramed = false;
   if (!dataUrl.startsWith("data:")) return dataUrl;
   try {
@@ -140,7 +140,7 @@ async function enhancePhoto(dataUrl, file) {
       const stripBuf = await sharp(input).extract({ left: 0, top: 0, width: meta.width, height: Math.min(6, meta.height) }).png().toBuffer();
       const strip = await sharp(stripBuf).stats();
       const plainBorder = strip.channels.slice(0, 3).every((ch) => ch.stdev < 10);
-      if (plainBorder && info.width * info.height >= 0.08 * meta.width * meta.height && (info.width < meta.width - 8 || info.height < meta.height - 8)) {
+      if (plainBorder && info.width >= 120 && info.height >= 80 && (info.width < meta.width - 8 || info.height < meta.height - 8)) {
         console.log(`  photo border trimmed ${meta.width}x${meta.height} -> ${info.width}x${info.height}`);
         // shave 3 px so no faint line of the old border is left on the edges
         input = info.width > 40 && info.height > 40
@@ -158,24 +158,37 @@ async function enhancePhoto(dataUrl, file) {
       else if (meta.width > 1600) img = img.resize({ width: 1600, kernel: "lanczos3" });
       out = await img.jpeg({ quality: 90, mozjpeg: true }).toBuffer();
     } else {
-      // 3. small photo: sharp photo in the centre on its own blurred background
-      const W = 1080;
+      // 3. small photo: the photo, enlarged and sharp, as a white-bordered print on a soft,
+      //    page-coloured wash of its own blurred copy (no dark band, no empty space)
+      const W = 1080, PAPER = { r: 251, g: 246, b: 238 };
       const aspect = meta.width / meta.height;
-      const H = Math.round(Math.min(860, Math.max(700, W / aspect + 160)));
-      // room above (under the header fade) and below (where the text overlaps)
-      const scale = Math.min(1.6, (W - 120) / meta.width, (H - 240) / meta.height);
+      const H = Math.round(Math.min(900, Math.max(740, (W - 160) / aspect + 280)));
+      const B = 12, R = 22; // white border, corner radius
+      const scale = Math.min(2.0, (W - 160 - 2 * B) / meta.width, (H - 280 - 2 * B) / meta.height);
       const fw = Math.round(meta.width * scale), fh = Math.round(meta.height * scale);
-      const background = await sharp(input).resize(W, H, { fit: "cover" }).blur(30).modulate({ brightness: 0.82, saturation: 1.15 }).toBuffer();
-      const front = await sharp(input).resize(fw, fh, { kernel: "lanczos3" }).sharpen({ sigma: 0.7 }).toBuffer();
-      const shadow = await sharp({ create: { width: fw + 60, height: fh + 60, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
-        .composite([{ input: Buffer.from(`<svg width="${fw + 60}" height="${fh + 60}"><rect x="30" y="38" width="${fw}" height="${fh}" rx="18" fill="black" fill-opacity="0.45"/></svg>`) }])
-        .blur(14).png().toBuffer();
-      const mask = Buffer.from(`<svg width="${fw}" height="${fh}"><rect width="${fw}" height="${fh}" rx="18" fill="#fff"/></svg>`);
-      const rounded = await sharp(front).composite([{ input: mask, blend: "dest-in" }]).png().toBuffer();
-      const left = Math.round((W - fw) / 2), top = 40;
+      const cw = fw + 2 * B, ch = fh + 2 * B;
+      const blurred = await sharp(input).resize(Math.round(W / 4), Math.round(H / 4), { fit: "cover" }).blur(11)
+        .resize(W, H, { kernel: "cubic" }).modulate({ saturation: 1.1 }).toBuffer();
+      // wash: paper colour over the blur, stronger at the top so it melts into the header
+      const wash = Buffer.from(`<svg width="${W}" height="${H}"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="rgb(${PAPER.r},${PAPER.g},${PAPER.b})" stop-opacity="1"/>
+        <stop offset="0.12" stop-color="rgb(${PAPER.r},${PAPER.g},${PAPER.b})" stop-opacity="0.5"/>
+        <stop offset="1" stop-color="rgb(${PAPER.r},${PAPER.g},${PAPER.b})" stop-opacity="0.45"/></linearGradient></defs>
+        <rect width="${W}" height="${H}" fill="url(#g)"/></svg>`);
+      const background = await sharp(blurred).composite([{ input: wash }]).toBuffer();
+      const front = await sharp(input).resize(fw, fh, { kernel: "lanczos3" }).sharpen({ sigma: scale > 1.3 ? 0.9 : 0.6 }).toBuffer();
+      const card = await sharp({ create: { width: cw, height: ch, channels: 4, background: { r: 255, g: 255, b: 255, alpha: 1 } } })
+        .composite([{ input: front, left: B, top: B }]).png().toBuffer();
+      const mask = Buffer.from(`<svg width="${cw}" height="${ch}"><rect width="${cw}" height="${ch}" rx="${R}" fill="#fff"/></svg>`);
+      const rounded = await sharp(card).composite([{ input: mask, blend: "dest-in" }]).png().toBuffer();
+      const P = 50;
+      const shadow = await sharp({ create: { width: cw + 2 * P, height: ch + 2 * P, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+        .composite([{ input: Buffer.from(`<svg width="${cw + 2 * P}" height="${ch + 2 * P}"><rect x="${P}" y="${P + 14}" width="${cw}" height="${ch}" rx="${R}" fill="#3a2a1a" fill-opacity="0.26"/></svg>`) }])
+        .blur(26).png().toBuffer();
+      const left = Math.round((W - cw) / 2), top = 64;
       out = await sharp(background)
-        .composite([{ input: shadow, left: left - 30, top: top - 30 }, { input: rounded, left, top }])
-        .jpeg({ quality: 90, mozjpeg: true }).toBuffer();
+        .composite([{ input: shadow, left: left - P, top: top - P }, { input: rounded, left, top }])
+        .jpeg({ quality: 92, mozjpeg: true }).toBuffer();
       console.log(`  small photo ${meta.width}x${meta.height}: placed sharp on a blurred background (${W}x${H})`);
       if (file) await fs.writeFile(`${file}.upscaled`, "1");
       lastFramed = true;
