@@ -79,6 +79,22 @@ function normTitle(title = "") {
   return title.toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 }
 
+// <meta ... content="..."> for a property/name; quote-aware, so an apostrophe
+// inside the text ("Germany's") does not cut it short.
+function metaContent(html, name) {
+  const a = html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${name}["'][^>]*?content=(["'])([\\s\\S]*?)\\1`, "i"));
+  const b = a || html.match(new RegExp(`<meta[^>]+content=(["'])([\\s\\S]*?)\\1[^>]*?(?:property|name)=["']${name}["']`, "i"));
+  return decode((b || [])[2] || "");
+}
+const BLOCK_PAGE = /\b(access denied|just a moment|attention required|forbidden|page not found|not found|are you a robot|captcha|security check|error \d{3}|site can.t be reached)\b/i;
+// distinctive words of a headline, lightly stemmed, amounts reduced to digits
+const KEY_STOP = new Set("gurugram gurgaon gurugrams gurgaons haryana ncr delhi project projects news city new the for from as of with to in on at by a an and or how will gets get got its is are be after over under into up out via this that what why who says said report".split(" "));
+function keyWords(t = "") {
+  return normTitle(t).split(" ").map((w) => /\d/.test(w) ? w.replace(/\D+/g, "") : w)
+    .filter((w) => w && w.length > 1 && !KEY_STOP.has(w))
+    .map((w) => /^\d+$/.test(w) ? w : w.replace(/(ing|ed|es|s)$/, (m) => (w.length - m.length >= 4 ? "" : m)));
+}
+
 async function pool(items, size, worker) {
   const results = [];
   let next = 0;
@@ -366,19 +382,22 @@ export async function restoreFullTitles(stories) {
       const html = (await res.text()).slice(0, 800000);
       if (res.ok) story.pageRead = true;
       if (story.fromApp && res.ok) {
-        const metaOf = (name) => decode((html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${name}["'][^>]+content=["']([^"']+)["']`, "i")) ||
-          html.match(new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']${name}["']`, "i")) || [])[1] || "");
-        const full = (metaOf("og:title") || decode((html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || [])[1] || "")).replace(/\s+[|\-–]\s+[^|\-–]{2,40}$/, "").trim();
-        if (full) story.title = full;
+        const metaOf = (name) => metaContent(html, name);
+        const full = (metaOf("og:title") || decode((html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || [])[1] || "")).replace(/<[^>]+>/g, "").replace(/\s+[|\-–]\s+[^|\-–]{2,40}$/, "").trim();
+        // only take the page's headline when it is really this story's headline
+        // (not a blocked page's "Access Denied", not a cut-off one)
+        const oldKeys = keyWords(story.title), newKeys = new Set(keyWords(full));
+        const shared = oldKeys.filter((w) => newKeys.has(w)).length;
+        if (full && !BLOCK_PAGE.test(full) && full.length >= story.title.length * 0.6 && shared >= Math.ceil(oldKeys.length * 0.5)) story.title = full;
+        else if (full && full !== story.title) console.log(`  kept the search headline (page headline "${full.slice(0, 50)}" looks wrong): ${story.title.slice(0, 60)}`);
+        if (BLOCK_PAGE.test(full)) story.blockedPage = true;
         story.source = metaOf("og:site_name") || new URL(story.link).hostname.replace(/^www\./, "");
         const published = metaOf("article:published_time");
         if (published && !Number.isNaN(new Date(published).getTime())) story.date = published;
       }
       if (/(…|\.\.\.)$/.test(story.title)) {
         const pick = (re) => (html.match(re) || [])[1];
-        const raw = pick(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i) ||
-          pick(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:title["']/i) ||
-          pick(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || "";
+        const raw = metaContent(html, "og:title") || pick(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || "";
         const full = decode(raw).replace(/\s+[|\-–]\s+[^|\-–]{2,40}$/, "").trim();
         const stem = story.title.replace(/(…|\.\.\.)$/, "").trim().toLowerCase().slice(0, 40);
         if (full.length > story.title.length - 2 && full.toLowerCase().startsWith(stem)) story.title = full;
@@ -386,9 +405,7 @@ export async function restoreFullTitles(stories) {
       // The article's own main photo (what the publisher sets for this story),
       // not a picture from a related-story box further down the page.
       if (res.ok) {
-        const meta = (name) => (html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${name}["'][^>]+content=["']([^"']+)["']`, "i")) ||
-          html.match(new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']${name}["']`, "i")) || [])[1];
-        const own = decode(meta("og:image") || meta("twitter:image") || "").replace(/&amp;/g, "&");
+        const own = (metaContent(html, "og:image") || metaContent(html, "twitter:image")).replace(/&amp;/g, "&");
         // publisher's placeholder (e.g. HT "Cities News" banner): the story has no real photo,
         // and the search feed's thumbnail of it is that same placeholder
         if (/^https?:\/\//.test(own) && GENERIC_IMAGE.test(own)) story.genericPhoto = true;
@@ -410,13 +427,16 @@ export async function restoreFullTitles(stories) {
       if (!lede && res.ok) {
         // The publisher's own one-line summary (description tag) - clean text,
         // used when the page has no readable paragraphs (e.g. ET).
-        const metaOf = (name) => decode((html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${name}["'][^>]+content=["']([^"']+)["']`, "i")) ||
-          html.match(new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']${name}["']`, "i")) || [])[1] || "");
+        const metaOf = (name) => metaContent(html, name);
         const summary = metaOf("og:description") || metaOf("description") || metaOf("twitter:description");
         if (summary.length >= 60 && !FURNITURE.test(summary) && normTitle(summary) !== normTitle(story.title)) {
           lede = summary.replace(/\s+/g, " ").trim();
           console.log(`  subheading from the publisher's summary: ${story.title.slice(0, 60)}`);
         }
+      }
+      if (!lede && (story.searchDescription || "").length >= 60) {
+        lede = story.searchDescription;
+        console.log(`  subheading from the search feed's summary: ${story.title.slice(0, 60)}`);
       }
       if (lede) story.excerpt = lede;
       else if (story.excerpt && (FURNITURE.test(story.excerpt) || (story.excerpt.match(/[a-z][A-Z][a-z]/g) || []).length >= 2)) {
@@ -478,13 +498,22 @@ export async function appPublishedStories(existing, lookbackDays) {
 const STOP = new Set("a an the in on at of to for and or with as by from is are be its this that new rs crore lakh gurugram gurgaon project projects".split(" "));
 const words = (t) => normTitle(t).split(" ").filter((w) => w.length > 1 && !STOP.has(w));
 function sameNews(a, b) {
+  // different sectors = different news
+  const sectorA = (normTitle(a).match(/sector (\d+)/) || [])[1], sectorB = (normTitle(b).match(/sector (\d+)/) || [])[1];
+  if (sectorA && sectorB && sectorA !== sectorB) return false;
   const A = words(a), B = words(b);
   if (A.length < 2 || B.length < 2) return false;
   const lead = A.slice(0, 2).join(" ") === B.slice(0, 2).join(" ");
   const setB = new Set(B);
   const inter = A.filter((w) => setB.has(w)).length;
   const jaccard = inter / new Set([...A, ...B]).size;
-  return jaccard >= 0.6 || (lead && jaccard >= 0.25);
+  if (jaccard >= 0.6 || (lead && jaccard >= 0.25)) return true;
+  // same event told with different words ("€200 million loan secured for Gurugram metro"
+  // vs "India, Germany's KfW sign €200mn loan for Gurugram Metro")
+  const KA = [...new Set(keyWords(a))], KB = new Set(keyWords(b));
+  if (KA.length < 2 || KB.size < 2) return false;
+  const shared = KA.filter((w) => KB.has(w)).length;
+  return shared >= 3 && shared / Math.min(KA.length, KB.size) >= 0.5;
 }
 
 export function finalizeStories(stories, maxStories, made = { titles: [] }) {
@@ -500,6 +529,8 @@ export function finalizeStories(stories, maxStories, made = { titles: [] }) {
       story.pageRead = true;
       console.log(`  using the search feed's photo and summary (page not readable): ${story.title.slice(0, 70)}`);
     }
+    if (story.blockedPage || BLOCK_PAGE.test(story.title)) { console.log(`  skipped (publisher blocked the page): ${story.title.slice(0, 80)}`); continue; }
+    if (/[\u0900-\u097F]/.test(story.title)) { console.log(`  skipped (not in English): ${story.title.slice(0, 80)}`); continue; }
     if (story.fromApp) {
       if (!story.pageRead) { console.log(`  skipped (article page not readable): ${story.title.slice(0, 80)}`); continue; }
       const p = isStoryWorthy({ title: story.title, description: story.excerpt || "" }, Number(settings.minPositiveScore));
@@ -512,6 +543,8 @@ export function finalizeStories(stories, maxStories, made = { titles: [] }) {
       console.log(`  using the search feed's photo: ${story.title.slice(0, 70)}`);
     }
     if (settings.requireImage && !story.image) { console.log(`  skipped (no real news photo): ${story.title.slice(0, 80)}`); continue; }
+    // a story goes out complete: headline + the article's opening lines
+    if ((story.excerpt || "").trim().length < 60) { console.log(`  skipped (no opening lines from the article): ${story.title.slice(0, 80)}`); continue; }
     kept.push(story);
   }
   return kept.slice(0, maxStories || Number(settings.maxStoriesPerRun) || 6);
