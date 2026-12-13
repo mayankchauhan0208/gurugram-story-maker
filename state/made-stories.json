@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-13T08:50:28.825Z",
+  "updatedAt": "2026-12-13T09:00:37.501Z",
   "ids": [
     "b9d67335e87143fcc810f4208aba0ce45461d08ac28da0f95540ebe4fbb44766",
     "dd4afc738a11c409f912e593c2b623b020fb59484d3e3b9e54d493b555bdb2e2",
@@ -188,7 +188,8 @@
     "search:urbanacres.in/gmda-to-mechanise-cleaning-o-ua2dbe7d1c7e33ec20/",
     "search:urbanacres.in/mcg-approves-₹330-crore-infr-uacaa23bc39ea8fa65/",
     "search:msn.com/en-in/news/other/200-million-loan-secured-for-gurugram-metro/ar-AA2jqug1",
-    "search:inshorts.com/en/news/india--germany-s-kfw-sign--200mn-loan-for-gurugram-metro-1797143761916"
+    "search:inshorts.com/en/news/india--germany-s-kfw-sign--200mn-loan-for-gurugram-metro-1797143761916",
+    null
   ],
   "titles": [
     "haryana notifies 406 hectare global city in gurugram as mixed land use zone",
@@ -253,7 +254,8 @@
     "gmda sweeping plan covers 292 km of gurugram roads",
     "mcg development projects get 330 crore gurugram approval",
     "200 million loan secured for gurugram metro",
-    "india germany"
+    "india germany",
+    "india germany s kfw sign 200mn loan for gurugram metro"
   ],
   "images": [
     "https://media.assettype.com/outlookmoney/2026-11-18/4bhya04c/Mumbai-luxury-housing-pix.jpg?auto=format%2Ccompress&fit=max&format=webp&w=768&dpr=1.0",
@@ -312,6 +314,7 @@
     "https://urbanacres.in/wp-content/uploads/2026/12/urban-acres-news-340211.webp",
     "https://urbanacres.in/wp-content/uploads/2026/12/urban-acres-news-340243.webp",
     "https://www.bing.com/th?id=ONUT.LlL3FqwbMYxlA2JYnp2J_Q&pid=News",
+    "https://media.inshorts.com/inshorts/images/v1/variants/jpg/l/2026/12_dec/13_sun/img_1797143761639_711.jpg",
     "https://media.inshorts.com/inshorts/images/v1/variants/jpg/l/2026/12_dec/13_sun/img_1797143761639_711.jpg"
   ],
   "links": [
@@ -359,6 +362,7 @@
     "https://urbanacres.in/gmda-to-mechanise-cleaning-o-ua2dbe7d1c7e33ec20/",
     "https://urbanacres.in/mcg-approves-₹330-crore-infr-uacaa23bc39ea8fa65/",
     "https://www.msn.com/en-in/news/other/200-million-loan-secured-for-gurugram-metro/ar-AA2jqug1",
+    "https://inshorts.com/en/news/india--germany-s-kfw-sign--200mn-loan-for-gurugram-metro-1797143761916",
     "https://inshorts.com/en/news/india--germany-s-kfw-sign--200mn-loan-for-gurugram-metro-1797143761916"
   ]
 }
