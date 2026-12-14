@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-13T21:36:54.225Z",
+  "updatedAt": "2026-12-14T06:37:05.413Z",
   "ids": [
     "b9d67335e87143fcc810f4208aba0ce45461d08ac28da0f95540ebe4fbb44766",
     "dd4afc738a11c409f912e593c2b623b020fb59484d3e3b9e54d493b555bdb2e2",
@@ -190,7 +190,15 @@
     "search:msn.com/en-in/news/other/200-million-loan-secured-for-gurugram-metro/ar-AA2jqug1",
     "search:inshorts.com/en/news/india--germany-s-kfw-sign--200mn-loan-for-gurugram-metro-1797143761916",
     null,
-    "search:tribuneindia.com/news/haryana/dhbvn-plans-rs-895-cr-power-infra-upgrade-in-gurugram/"
+    "search:tribuneindia.com/news/haryana/dhbvn-plans-rs-895-cr-power-infra-upgrade-in-gurugram/",
+    "5b8350b8178d2df042731461a6399275d9c3aa92eab43883abdd05eceb672850",
+    "a9a3c16f88edbf72e6c950572f20684acbd173bec1b47c3bb40775621c112a8b",
+    "732b05d433117366fe77ca01044f6dca6c42e17a3ef5fe58e86d5cd4578bf8e9",
+    "642db99f28bca5b87ab280acf174963e4f46cee7f3e6486e3a3596d7385f7065",
+    "c28e4277126adf8e20196921ae3e1d6409d64d27ffb0905b1ef0662246527cb9",
+    "6e0ee430f51e0b3171760c0a6a1060a0bb051acc9c2009fee7b5f0a2b17ebfa8",
+    "search:urbanacres.in/pataudi-road-rebuild-to-add-uacb2f827c5c057dc3/",
+    "search:tribuneindia.com/news/gurugram/late-night-street-brawl-on-gurugram-golf-course-road-goes-viral/"
   ],
   "titles": [
     "haryana notifies 406 hectare global city in gurugram as mixed land use zone",
@@ -257,7 +265,10 @@
     "200 million loan secured for gurugram metro",
     "india germany",
     "india germany s kfw sign 200mn loan for gurugram metro",
-    "dhbvn plans rs 895 cr power infra upgrade in gurugram"
+    "dhbvn plans rs 895 cr power infra upgrade in gurugram",
+    "gmrl to take acquisition route to get land in islampur for project construction",
+    "pataudi road reconstruction to add footpaths in gurugram",
+    "late night street brawl on gurugram golf course road goes viral"
   ],
   "images": [
     "https://media.assettype.com/outlookmoney/2026-11-18/4bhya04c/Mumbai-luxury-housing-pix.jpg?auto=format%2Ccompress&fit=max&format=webp&w=768&dpr=1.0",
@@ -318,7 +329,10 @@
     "https://www.bing.com/th?id=ONUT.LlL3FqwbMYxlA2JYnp2J_Q&pid=News",
     "https://media.inshorts.com/inshorts/images/v1/variants/jpg/l/2026/12_dec/13_sun/img_1797143761639_711.jpg",
     "https://media.inshorts.com/inshorts/images/v1/variants/jpg/l/2026/12_dec/13_sun/img_1797143761639_711.jpg",
-    "https://www.tribuneindia.com/sortd-service/imaginary/v22-01/jpg/large/high?url=dGhldHJpYnVuZS1zb3J0ZC1wcm8tcHJvZC1zb3J0ZC9tZWRpYTM2ZTU2ZWUwLWY3MzEtMTFmMS1iZjgyLTViMTFiMDUyNWMyNy5qcGc="
+    "https://www.tribuneindia.com/sortd-service/imaginary/v22-01/jpg/large/high?url=dGhldHJpYnVuZS1zb3J0ZC1wcm8tcHJvZC1zb3J0ZC9tZWRpYTM2ZTU2ZWUwLWY3MzEtMTFmMS1iZjgyLTViMTFiMDUyNWMyNy5qcGc=",
+    "https://www.hindustantimes.com/ht-img/img/2026/12/13/400x225/Landowners--however--have-agreed-to-sell-their-lan_1797188334625_6bE0.jpg",
+    "https://urbanacres.in/wp-content/uploads/2026/12/urban-acres-news-341429.webp",
+    "https://www.tribuneindia.com/sortd-service/imaginary/v22-01/jpg/large/high?url=dGhldHJpYnVuZS1zb3J0ZC1wcm8tcHJvZC1zb3J0ZC9tZWRpYWIzOGMyZTcwLWY3N2MtMTFmMS1iZjgyLTViMTFiMDUyNWMyNy5qcGc="
   ],
   "links": [
     "https://timesofindia.indiatimes.com/city/gurgaon/nhai-plans-separate-entry-exit-on-sohna-highway-near-rajiv-chowk/articleshow/136488692.cms",
@@ -367,6 +381,9 @@
     "https://www.msn.com/en-in/news/other/200-million-loan-secured-for-gurugram-metro/ar-AA2jqug1",
     "https://inshorts.com/en/news/india--germany-s-kfw-sign--200mn-loan-for-gurugram-metro-1797143761916",
     "https://inshorts.com/en/news/india--germany-s-kfw-sign--200mn-loan-for-gurugram-metro-1797143761916",
-    "https://www.tribuneindia.com/news/haryana/dhbvn-plans-rs-895-cr-power-infra-upgrade-in-gurugram/"
+    "https://www.tribuneindia.com/news/haryana/dhbvn-plans-rs-895-cr-power-infra-upgrade-in-gurugram/",
+    "https://www.hindustantimes.com/cities/gurugram-news/gmrl-to-take-acquisition-route-to-get-land-in-islampur-for-project-construction-101797188337830.html",
+    "https://urbanacres.in/pataudi-road-rebuild-to-add-uacb2f827c5c057dc3/",
+    "https://www.tribuneindia.com/news/gurugram/late-night-street-brawl-on-gurugram-golf-course-road-goes-viral/"
   ]
 }
