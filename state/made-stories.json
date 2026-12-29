@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-29T05:11:57.991Z",
+  "updatedAt": "2026-12-29T07:12:55.089Z",
   "ids": [
     "b9d67335e87143fcc810f4208aba0ce45461d08ac28da0f95540ebe4fbb44766",
     "dd4afc738a11c409f912e593c2b623b020fb59484d3e3b9e54d493b555bdb2e2",
@@ -317,7 +317,10 @@
     "search:money.rediff.com/news/market/m3m-india-awards-163-cr-contract-for-gurugram-project/60948920261228",
     "search:inventiva.co.in/trends/top-10-best-startups-in-gurgaon-in-2027/",
     "search:financialexpress.com/business/infrastructure-bengal-plans-rs-10000-cr-land-bank-in-3-months-what-noida-gurugram-have-to-do-with-it-4420827/",
-    "search:newsx.com/bl-news/dr-gargis-skin-hair-aesthetics-clinic-introduces-alma-soprano-titanium-special-edition-in-gurugram-2-301468/"
+    "search:newsx.com/bl-news/dr-gargis-skin-hair-aesthetics-clinic-introduces-alma-soprano-titanium-special-edition-in-gurugram-2-301468/",
+    "app:realty.economictimes.indiatimes.com/news/infrastructure/haryana-speeds-up-new-sectors-to-offer-affordable-plots-in-jind-and-sirsa/137127242",
+    "search:businesstoday.in/india/story/can-bengal-build-its-own-noida-or-gurugram-inside-suvendu-adhikaris-rs10000-crore-industrial-push-576133-2026-12-29",
+    "search:india.com/news/india/gurugram-water-cut-ncrtc-gmda-kadipur-sarhol-chakarpur-nathupur-sikanderpur-silokhra-sukhrali-8557675/"
   ],
   "titles": [
     "haryana notifies 406 hectare global city in gurugram as mixed land use zone",
@@ -454,7 +457,10 @@
     "m3m india awards 163 cr contract for gurugram project",
     "top 10 best startups in gurgaon in 2027",
     "bengal plans rs 10 000 cr land bank in 3 months what noida gurugram have to do with it",
-    "dr gargi s skin hair aesthetics clinic introduces alma soprano titanium special edition in gurugram"
+    "dr gargi s skin hair aesthetics clinic introduces alma soprano titanium special edition in gurugram",
+    "haryana speeds up new sectors to offer affordable plots in jind and sirsa",
+    "can bengal build its own noida or gurugram inside suvendu adhikari s 10 000 crore industrial push",
+    "gurugram water cut 24 hour shutdown to hit several areas ahead of new year gmda issues alert"
   ],
   "images": [
     "https://media.assettype.com/outlookmoney/2026-11-18/4bhya04c/Mumbai-luxury-housing-pix.jpg?auto=format%2Ccompress&fit=max&format=webp&w=768&dpr=1.0",
@@ -585,7 +591,10 @@
     "https://im.rediff.com/money/2018/jan/08realty.jpg?fr=money",
     "https://www.inventiva.co.in/wp-content/uploads/2026/12/Inventiva-134-1024x538.jpg",
     "https://images.financialexpressdigital.com/2026/12/CM-of-West-Bengal-Suvendu-Adhikari.jpg",
-    "https://www.newsx.com/wp-content/uploads/2026/12/Dr-Gargis-Skin-Hair-Aesthetics-Clinic-Introduces-Alma-Soprano-Titanium.avif"
+    "https://www.newsx.com/wp-content/uploads/2026/12/Dr-Gargis-Skin-Hair-Aesthetics-Clinic-Introduces-Alma-Soprano-Titanium.avif",
+    "https://etimg.etb2bimg.com/thumb/msid-137127242,imgsize-327798,width-1200,height=627,overlay-etrealty,resizemode-75/infrastructure/haryana-speeds-up-new-sectors-to-offer-affordable-plots-in-jind-and-sirsa.jpg",
+    "https://akm-img-a-in.tosshub.com/businesstoday/images/story/202612/6b33576793d36-suvendu-adhikari-294702555-16x9.jpg",
+    "https://static.india.com/wp-content/uploads/2026/12/Gurugram-Water-Cut_-Empty-Taps-Rising-City.png"
   ],
   "links": [
     "https://timesofindia.indiatimes.com/city/gurgaon/nhai-plans-separate-entry-exit-on-sohna-highway-near-rajiv-chowk/articleshow/136488692.cms",
@@ -704,6 +713,9 @@
     "https://money.rediff.com/news/market/m3m-india-awards-163-cr-contract-for-gurugram-project/60948920261228",
     "https://www.inventiva.co.in/trends/top-10-best-startups-in-gurgaon-in-2027/",
     "https://www.financialexpress.com/business/infrastructure-bengal-plans-rs-10000-cr-land-bank-in-3-months-what-noida-gurugram-have-to-do-with-it-4420827/",
-    "https://www.newsx.com/bl-news/dr-gargis-skin-hair-aesthetics-clinic-introduces-alma-soprano-titanium-special-edition-in-gurugram-2-301468/"
+    "https://www.newsx.com/bl-news/dr-gargis-skin-hair-aesthetics-clinic-introduces-alma-soprano-titanium-special-edition-in-gurugram-2-301468/",
+    "https://realty.economictimes.indiatimes.com/news/infrastructure/haryana-speeds-up-new-sectors-to-offer-affordable-plots-in-jind-and-sirsa/137127242",
+    "https://www.businesstoday.in/india/story/can-bengal-build-its-own-noida-or-gurugram-inside-suvendu-adhikaris-rs10000-crore-industrial-push-576133-2026-12-29",
+    "https://www.india.com/news/india/gurugram-water-cut-ncrtc-gmda-kadipur-sarhol-chakarpur-nathupur-sikanderpur-silokhra-sukhrali-8557675/"
   ]
 }
